@@ -1623,10 +1623,10 @@ class ServerTest(SuperAgentBase):
             self.assertEqual(status, 401)
             status, state = request("/api/state")
             self.assertEqual(status, 200)
-            self.assertEqual(state["app"], "SuperAgent")
+            self.assertEqual(state["app"], "MoonOceans Agent")
             status, html = request("/", auth=False, raw=True)
             self.assertEqual(status, 200)
-            self.assertIn(b"SuperAgent", html)
+            self.assertIn(b"MoonOceans", html)
             status, css = request("/static/styles.css", auth=False, raw=True)
             self.assertEqual(status, 200)
             # Traversal is blocked.

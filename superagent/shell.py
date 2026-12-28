@@ -77,7 +77,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         window = NSWindow(contentRect: rect,
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "SuperAgent"
+        window.title = "MoonOceans Agent"
         window.minSize = NSSize(width: 860, height: 560)
         // Let the window background paint the title bar, so it carries the
         // Solar palette instead of the system grey.
@@ -104,11 +104,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         let appItem = NSMenuItem()
         menu.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(NSMenuItem(title: "About SuperAgent",
+        appMenu.addItem(NSMenuItem(title: "About MoonOceans Agent",
                                    action: #selector(showAbout),
                                    keyEquivalent: ""))
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(NSMenuItem(title: "Quit SuperAgent",
+        appMenu.addItem(NSMenuItem(title: "Quit MoonOceans Agent",
                                    action: #selector(NSApplication.terminate(_:)),
                                    keyEquivalent: "q"))
         appItem.submenu = appMenu
@@ -136,11 +136,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
 
     @objc func showAbout() {
         let credits = NSAttributedString(
-            string: "A local-first desktop shell for mini-code.\nSolar theme · AGPL-3.0-only",
+            string: "A local-first desktop shell for mini-code.\nMoonOceans theme · AGPL-3.0-only",
             attributes: [.font: NSFont.systemFont(ofSize: 11),
                          .foregroundColor: NSColor.secondaryLabelColor])
         NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "SuperAgent",
+            .applicationName: "MoonOceans Agent",
             .applicationVersion: version,
             .credits: credits,
         ])
@@ -276,13 +276,13 @@ def _macos_webkit_binary():
             capture_output=True, text=True, timeout=180)
         if result.returncode != 0:
             sys.stderr.write(
-                "SuperAgent: could not build WKWebView shell: "
+                "MoonOceans Agent: could not build WKWebView shell: "
                 + (result.stderr or "").strip()[:400] + "\n")
             return None
         os.replace(tmp_binary, binary)
         return binary
     except Exception as exc:
-        sys.stderr.write(f"SuperAgent: WKWebView shell build failed: {exc}\n")
+        sys.stderr.write(f"MoonOceans Agent: WKWebView shell build failed: {exc}\n")
         return None
 
 
@@ -292,12 +292,12 @@ def _launch_pywebview(url):
     except Exception:
         return None
     try:
-        webview.create_window("SuperAgent", url, width=1380, height=900,
+        webview.create_window("MoonOceans Agent", url, width=1380, height=900,
                               min_size=(860, 560))
         webview.start()
         return 0
     except Exception as exc:
-        sys.stderr.write(f"SuperAgent: pywebview failed: {exc}\n")
+        sys.stderr.write(f"MoonOceans Agent: pywebview failed: {exc}\n")
         return None
 
 
@@ -372,7 +372,7 @@ def launch_window(url, mode=None):
                     _ACTIVE_WINDOW_PID = None
             except Exception as exc:
                 sys.stderr.write(
-                    f"SuperAgent: native shell failed ({exc}); falling back\n")
+                    f"MoonOceans Agent: native shell failed ({exc}); falling back\n")
     if mode in ("auto", "pywebview"):
         code = _launch_pywebview(url)
         if code is not None:

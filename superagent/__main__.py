@@ -17,7 +17,7 @@ from .updater import Updater
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(
         prog="superagent",
-        description="SuperAgent - a local desktop frontend for mini-code.")
+        description="MoonOceans Agent - a local desktop frontend for mini-code.")
     parser.add_argument("--version", action="store_true",
                         help="print the version and exit")
     parser.add_argument("--port", type=int,
@@ -164,14 +164,14 @@ def main(argv=None):
         return _run_mini_code_worker(raw_argv[1:])
     args = parse_args(raw_argv)
     if args.version:
-        print(f"SuperAgent {__version__}")
+        print(f"MoonOceans Agent {__version__}")
         return 0
     manager = Manager()
     try:
         server = start_server(
             manager, host=args.host, port=args.port, token=args.token)
     except OSError as exc:
-        sys.stderr.write(f"SuperAgent: could not start local server: {exc}\n")
+        sys.stderr.write(f"MoonOceans Agent: could not start local server: {exc}\n")
         return 1
     port = server.server_address[1]
     display_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
@@ -222,7 +222,7 @@ def main(argv=None):
             os.execve(command[0], command, _relaunch_env())
         except Exception as exc:  # noqa: BLE001
             sys.stderr.write(
-                f"SuperAgent: could not relaunch after update: {exc}\n")
+                f"MoonOceans Agent: could not relaunch after update: {exc}\n")
 
     server.updater = Updater(on_relaunch=relaunch_process)
 
@@ -230,7 +230,7 @@ def main(argv=None):
                               name="superagent-http", daemon=True)
     thread.start()
     stream = sys.stdout if args.server_only else sys.stderr
-    stream.write(f"SuperAgent {__version__} listening on {url}\n")
+    stream.write(f"MoonOceans Agent {__version__} listening on {url}\n")
     stream.flush()
 
     def cleanup():

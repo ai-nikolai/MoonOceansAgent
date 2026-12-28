@@ -376,6 +376,7 @@ const THEMES = [
   { id: "auto", name: "System", icon: "◐", desc: "Follow the operating system appearance." },
   { id: "light", name: "Light", icon: "☀", desc: "Warm paper surfaces with deep teal accents." },
   { id: "dark", name: "Solar Night", icon: "☾", desc: "Dark red solar theme with ember accents." },
+  { id: "moonoceans", name: "MoonOceans", icon: "≈", desc: "Night ocean blues with a red moon and a moon river." },
 ];
 
 function themeOption(id) {
@@ -391,7 +392,10 @@ function nativeThemeHandler() {
 }
 
 function resolvedTheme() {
-  if (store.theme === "dark" || store.theme === "light") return store.theme;
+  // "light" is the only light theme; every other choice (Solar Night,
+  // MoonOceans) is dark, which is what the native window chrome needs.
+  if (store.theme === "light") return "light";
+  if (store.theme !== "auto") return "dark";
   return window.matchMedia
     && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
@@ -463,7 +467,7 @@ function openAppearanceModal() {
   render();
 }
 
-// The in-app twin of the macOS "About SuperAgent" panel: logo, version, licence.
+// The in-app twin of the macOS "About MoonOceans Agent" panel: logo, version, licence.
 function openAboutModal() {
   const version = store.state.version || "";
   openModal(`${modalHead("About", "A local-first desktop shell for mini-code.")}
@@ -471,7 +475,7 @@ function openAboutModal() {
       <div class="about-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" fill="currentColor"/></svg>
       </div>
-      <div class="about-name">SuperAgent</div>
+      <div class="about-name">MoonOceans Agent</div>
       <div class="about-version" id="about-version">${version ? "v" + escapeHtml(version) : "version unknown"}</div>
       <p class="about-desc">Streams mini-code sessions over its NDJSON protocol, on this machine or over SSH.</p>
       <div class="about-links">
@@ -944,7 +948,7 @@ function isNoisyInfo(message) {
 function emptyLandingHtml() {
   return `<div class="empty-state">
     <div class="empty-mark">${CRESCENT_SVG}</div>
-    <h1>SuperAgent</h1>
+    <h1>MoonOceans Agent</h1>
     <p>A quiet, fast desktop shell for mini-code. Start a session in a project folder and talk to your local or remote agent.</p>
     <div class="empty-actions"><button class="primary-btn" data-action="new-chat">New session</button></div>
   </div>`;
@@ -2213,7 +2217,7 @@ function renderProvidersModal() {
     <div class="modal-section">
       <label class="field-label" for="pf-url">Base URL</label>
       <input id="pf-url" class="input mono" value="${escapeHtml(draft.base_url)}" placeholder="http://localhost:30000 or https://api.deepseek.com">
-      <div class="help">SuperAgent passes this as mini-code's <code>--url</code>; the model becomes <code>--model</code>.</div>
+      <div class="help">MoonOceans Agent passes this as mini-code's <code>--url</code>; the model becomes <code>--model</code>.</div>
     </div>
     <div class="modal-section">
       <label class="field-label" for="pf-apikey">API key</label>
@@ -2415,17 +2419,17 @@ function renderUpdateModal(info, state = {}) {
     hero = `<div class="update-hero"><h3>Installing latest version…</h3><p>${installingText}</p></div>
       <div class="update-progress"><span class="spinner"></span><span>${escapeHtml(state.message || "Installing update…")}</span></div>`;
   } else if (state.phase === "relaunching") {
-    hero = `<div class="update-hero available"><h3>Updated to v${escapeHtml(latest)}</h3><p>Relaunching SuperAgent — the window will reload automatically when the new server is ready.</p></div>
+    hero = `<div class="update-hero available"><h3>Updated to v${escapeHtml(latest)}</h3><p>Relaunching MoonOceans Agent — the window will reload automatically when the new server is ready.</p></div>
       <div class="update-progress"><span class="spinner"></span><span>Waiting for the new version to come online…</span></div>`;
   } else if (error) {
     hero = `<div class="update-hero error"><h3>Could not check for updates</h3><p>${escapeHtml(error)}</p></div>`;
   } else if (info.update_available) {
     const availableText = info.frozen
-      ? "A newer SuperAgent release is available on GitHub Releases. The app downloads the matching build, verifies its checksum, replaces this installation and restarts in place."
-      : "A newer version of SuperAgent is available on PyPI. Installs with pip and relaunches in place.";
+      ? "A newer MoonOceans Agent release is available on GitHub Releases. The app downloads the matching build, verifies its checksum, replaces this installation and restarts in place."
+      : "A newer version of MoonOceans Agent is available on PyPI. Installs with pip and relaunches in place.";
     hero = `<div class="update-hero available"><h3>Update available: v${escapeHtml(latest)}</h3><p>${availableText}</p></div>`;
   } else {
-    hero = `<div class="update-hero"><h3>You're on the latest version</h3><p>SuperAgent v${escapeHtml(current)} is up to date.</p></div>`;
+    hero = `<div class="update-hero"><h3>You're on the latest version</h3><p>MoonOceans Agent v${escapeHtml(current)} is up to date.</p></div>`;
   }
   let note = "";
   if (info.frozen) {
@@ -2438,7 +2442,7 @@ function renderUpdateModal(info, state = {}) {
     : (!busy ? `<button class="ghost-btn" id="update-recheck" type="button">Check again</button>` : "");
   const latestLabel = info.frozen ? "Latest release" : "Latest on PyPI";
   const projectLabel = info.frozen ? "GitHub releases" : "superagent-desktop";
-  openModal(`${modalHead("Update SuperAgent", info.frozen ? "Check GitHub Releases for the latest build and install it in place." : "Check PyPI for the latest release and install it in place.")}
+  openModal(`${modalHead("Update MoonOceans Agent", info.frozen ? "Check GitHub Releases for the latest build and install it in place." : "Check PyPI for the latest release and install it in place.")}
     ${hero}
     <div class="update-versions">
       <div class="update-version"><div class="label">Current version</div><div class="value">v${escapeHtml(current)}</div></div>
@@ -2474,7 +2478,7 @@ function renderUpdateModal(info, state = {}) {
           waitForRelaunch(latest);
           return;
         }
-        toast(result.message || "SuperAgent is already up to date.", "ok");
+        toast(result.message || "MoonOceans Agent is already up to date.", "ok");
         openUpdateModal(true);
       } catch (err) {
         renderUpdateModal(info, { error: err.message });
@@ -2489,7 +2493,7 @@ function waitForRelaunch(expectedVersion) {
     if (Date.now() - started > 60000) {
       const box = $("#update-error");
       if (box) {
-        box.textContent = "The new version did not come online. Close and relaunch SuperAgent manually.";
+        box.textContent = "The new version did not come online. Close and relaunch MoonOceans Agent manually.";
         box.classList.remove("hidden");
       }
       return;
@@ -2510,7 +2514,7 @@ function waitForRelaunch(expectedVersion) {
 }
 
 async function openUpdateModal(refresh = false) {
-  openModal(`${modalHead("Update SuperAgent", "Check for the latest release and install it in place.")}
+  openModal(`${modalHead("Update MoonOceans Agent", "Check for the latest release and install it in place.")}
     <div class="modal-busy">Checking for updates…</div>
     <div class="modal-actions"><span class="spacer"></span><button class="ghost-btn" data-modal-close>Close</button></div>`);
   let info;
@@ -2632,7 +2636,7 @@ function renderHostsModal() {
     <div class="modal-section">
       <label class="field-label" for="hf-command">mini-code command override</label>
       <input id="hf-command" class="input mono" value="${escapeHtml(draft.mini_code_command)}" placeholder="${draft.kind === "ssh" ? "auto-detect (mini-code, module, or uploaded zipapp)" : "auto-detect"}">
-      <div class="help">Leave blank for auto-detection. For SSH, SuperAgent probes for <code>mini-code</code>, an importable module, or the uploaded zipapp.</div>
+      <div class="help">Leave blank for auto-detection. For SSH, MoonOceans Agent probes for <code>mini-code</code>, an importable module, or the uploaded zipapp.</div>
     </div>
     <div class="modal-section">
       <div class="row2">
@@ -2862,7 +2866,7 @@ function renderHome() {
   home.innerHTML = `<div class="home-inner">
     <div class="home-hero">
       <span class="home-crescent" aria-hidden="true">${CRESCENT_SVG}</span>
-      <h1>SuperAgent</h1>
+      <h1>MoonOceans Agent</h1>
       <p>A quiet, local-first desktop shell for mini-code. Manage hosts, model providers and session settings from one place, then get back to work.</p>
       <div class="home-hero-actions">
         <button class="primary-btn" data-home-action="new-chat">+ New session</button>
@@ -3345,7 +3349,7 @@ function openCommandHelpModal() {
       ["/quit, /exit", "Save the session and exit"],
     ]],
   ];
-  openModal(`${modalHead("mini-code commands", "Slash commands run inside mini-code. Common ones open an interactive SuperAgent window.")}
+  openModal(`${modalHead("mini-code commands", "Slash commands run inside mini-code. Common ones open an interactive MoonOceans Agent window.")}
     <div class="command-window">
       ${groups.map(([title, rows]) => `<div class="command-group">
         <div class="command-group-title">${escapeHtml(title)}</div>
@@ -4147,8 +4151,8 @@ async function copyText(text) {
 
 function showTokenError() {
   document.body.innerHTML = `<div style="max-width:520px;margin:14vh auto;padding:24px;font-family:var(--font-sans);color:var(--text)">
-    <h1 style="font-size:20px;margin:0 0 10px">SuperAgent needs a launch token</h1>
-    <p style="color:var(--muted);line-height:1.6">Open the URL printed by <code>superagent --server-only</code> (it includes <code>?token=…</code>), or launch SuperAgent from its desktop entry point.</p>
+    <h1 style="font-size:20px;margin:0 0 10px">MoonOceans Agent needs a launch token</h1>
+    <p style="color:var(--muted);line-height:1.6">Open the URL printed by <code>superagent --server-only</code> (it includes <code>?token=…</code>), or launch MoonOceans Agent from its desktop entry point.</p>
   </div>`;
 }
 
@@ -4181,7 +4185,7 @@ async function boot() {
   try {
     store.state = await api.state();
   } catch (err) {
-    toast(`Could not reach SuperAgent server: ${err.message}`, "error");
+    toast(`Could not reach MoonOceans Agent server: ${err.message}`, "error");
     return;
   }
   els["app-version"].textContent = `v${store.state.version || ""}`;

@@ -166,8 +166,8 @@ def sign_executable(path, identity=None, entitlements=None):
 
 def _info_plist(version):
     return {
-        "CFBundleName": "SuperAgent",
-        "CFBundleDisplayName": "SuperAgent",
+        "CFBundleName": "MoonOceans Agent",
+        "CFBundleDisplayName": "MoonOceans Agent",
         "CFBundleIdentifier": APP_ID,
         "CFBundleExecutable": "SuperAgent",
         "CFBundleIconFile": "icon.icns",

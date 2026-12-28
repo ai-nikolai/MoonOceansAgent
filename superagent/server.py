@@ -63,7 +63,7 @@ class SuperAgentServer(ThreadingHTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "SuperAgent/0.1"
+    server_version = "MoonOceansAgent/0.1"
 
     # Silence per-request logging; errors still go to stderr.
     def log_message(self, fmt, *args):

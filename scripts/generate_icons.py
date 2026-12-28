@@ -34,20 +34,41 @@ def _inside_rounded_rect(x, y, radius):
 
 
 def _pixel(x, y):
+    """MoonOceans: a red moon over the night ocean, with a moon river below it."""
     if not _inside_rounded_rect(x, y, 0.22):
         return None
-    # Full solar-red background (light warm red to deep solar red).
-    bg_t = _clamp((x * 0.55 + y * 0.45))
-    color = _mix((0.88, 0.288, 0.172), (0.678, 0.145, 0.102), bg_t)
-    # Crescent: outer disk minus an offset cutout circle (solar yellow).
-    ox, oy, orad = 0.485, 0.515, 0.305
-    cx, cy, crad = 0.59, 0.435, 0.265
-    in_outer = (x - ox) ** 2 + (y - oy) ** 2 <= orad * orad
-    in_cut = (x - cx) ** 2 + (y - cy) ** 2 <= crad * crad
-    if in_outer and not in_cut:
-        moon_t = _clamp((x * 0.6 + y * 0.4))
-        color = _mix((1.0, 0.919, 0.557), (1.0, 0.784, 0.267), moon_t)
-    return color
+    horizon = 0.60
+    if y < horizon:
+        # night sky, deepening towards the top
+        t = _clamp(y / horizon)
+        color = _mix((0.031, 0.086, 0.145), (0.086, 0.208, 0.318), t)
+        mx, my, mr = 0.5, 0.34, 0.165
+        d = math.hypot(x - mx, y - my)
+        if d <= mr:
+            # the red moon: warm at the top-left, deep red towards the base
+            moon_t = _clamp((x * 0.45 + (y - (my - mr)) / (2 * mr) * 0.55))
+            color = _mix((1.0, 0.478, 0.333), (0.702, 0.216, 0.165), moon_t)
+        elif d <= mr * 1.5:
+            glow = 1.0 - (d - mr) / (mr * 0.5)
+            color = _mix(color, (0.86, 0.35, 0.24), 0.32 * _clamp(glow))
+        return color
+
+    # night ocean: lighter at the horizon, near-black in the depths
+    depth = (y - horizon) / (1.0 - horizon)
+    ocean = _mix((0.043, 0.145, 0.220), (0.012, 0.059, 0.098), depth)
+    wave = math.sin(x * 11.0 + depth * 7.0) * 0.5 + 0.5
+    ocean = _mix(ocean, (0.063, 0.176, 0.259), 0.16 * wave * (0.35 + depth))
+
+    # the moon river: the moon's reflection, widening and cooling with depth
+    width = 0.055 + 0.17 * depth
+    centre = 0.5 + 0.04 * math.sin(depth * 7.5)
+    offset = abs(x - centre)
+    if offset <= width:
+        flicker = 0.5 + 0.5 * (math.sin(depth * 26.0) * 0.5 + 0.5)
+        river = _mix((1.0, 0.62, 0.47), (0.55, 0.82, 0.95), _clamp(depth * 1.6))
+        strength = _clamp(flicker * (1.0 - (offset / width) * 0.55))
+        ocean = _mix(ocean, river, strength)
+    return ocean
 
 
 def render(size, supersample=None):

@@ -1,39 +1,49 @@
-# The Solar palette
+# MoonOceans themes
 
-SuperAgent has two themes, both defined as CSS custom properties in
+MoonOceans Agent has three themes, all defined as CSS custom properties in
 [`superagent/web/styles.css`](../superagent/web/styles.css):
 
 - **Solar Light** (`:root`) — warm paper surfaces, deep teal accent.
 - **Solar Night** (`@media (prefers-color-scheme: dark)` and
   `[data-theme="dark"]`) — dark red-brown surfaces, ember accent.
+- **MoonOceans** (`[data-theme="moonoceans"]`) — night-ocean blues with the
+  red moon as accent and the moon river as the info/link colour.
 
 `System` (the default, `data-theme` unset) follows the operating system.
 
+## The logo
+
+The mark is a **red moon over the night ocean with a moon river** below it:
+`superagent/web/favicon.svg` is the vector, `scripts/generate_icons.py` draws
+the PNG/ICO/ICNS pixel by pixel, and the sidebar brand mark is a 24×24 cut of
+the same picture.
+
 ## Core colours
 
-| Token | Solar Light | Solar Night | Used for |
-| --- | --- | --- | --- |
-| `--bg` | `#f7f6f2` | `#140c0b` | window + top bar background |
-| `--bg-elevated` | `#ffffff` | `#1c1210` | modals, cards |
-| `--sidebar-bg` | `#efede7` | `#0e0807` | session rail |
-| `--panel` | `#ffffff` | `#1c1210` | drawers, prompt cards |
-| `--code-bg` | `#f1efe9` | `#100908` | code blocks |
-| `--border` | `#e3e0d7` | `#2d1b17` | hairline borders |
-| `--border-strong` | `#cfc9bc` | `#472a23` | hover / focus borders |
-| `--text` | `#1c1e21` | `#f4e8e2` | body copy |
-| `--text-soft` | `#40444a` | `#dcc6bd` | secondary copy |
-| `--muted` | `#6c7077` | `#aa9187` | labels, meta |
-| `--faint` | `#969aa1` | `#7c6258` | disabled, hints |
-| `--accent` | `#0f766e` | `#e8704f` | primary actions, the crescent mark |
-| `--accent-hover` | `#0b5f59` | `#f58c6b` | accent hover |
-| `--accent-soft` | `rgba(15,118,110,.10)` | `rgba(232,112,79,.15)` | accent washes |
-| `--user-bg` | `#e9ebe6` | `#271815` | user message bubbles |
-| `--danger` | `#b42318` | `#ff6f61` | errors, DENY |
-| `--warn` | `#a15c07` | `#f2b45f` | warnings, ASK |
-| `--ok` | `#067647` | `#9ccf87` | success |
-| `--info` | `#175cd3` | `#e6b37a` | informational notes |
+| Token | Solar Light | Solar Night | MoonOceans | Used for |
+| --- | --- | --- | --- | --- |
+| `--bg` | `#f7f6f2` | `#140c0b` | `#071726` | window + top bar background |
+| `--bg-elevated` | `#ffffff` | `#1c1210` | `#0d2334` | modals, cards |
+| `--sidebar-bg` | `#efede7` | `#0e0807` | `#05121e` | session rail |
+| `--panel` | `#ffffff` | `#1c1210` | `#0d2334` | drawers, prompt cards |
+| `--code-bg` | `#f1efe9` | `#100908` | `#06131f` | code blocks |
+| `--border` | `#e3e0d7` | `#2d1b17` | `#14304a` | hairline borders |
+| `--border-strong` | `#cfc9bc` | `#472a23` | `#24506e` | hover / focus borders |
+| `--text` | `#1c1e21` | `#f4e8e2` | `#e8f2f8` | body copy |
+| `--text-soft` | `#40444a` | `#dcc6bd` | `#bcd4e4` | secondary copy |
+| `--muted` | `#6c7077` | `#aa9187` | `#88a6bc` | labels, meta |
+| `--faint` | `#969aa1` | `#7c6258` | `#5d7d94` | disabled, hints |
+| `--accent` | `#0f766e` | `#e8704f` | `#e8704f` | primary actions, the crescent mark |
+| `--accent-hover` | `#0b5f59` | `#f58c6b` | `#f58c6b` | accent hover |
+| `--accent-soft` | `rgba(15,118,110,.10)` | `rgba(232,112,79,.15)` | `rgba(232,112,79,.15)` | accent washes |
+| `--user-bg` | `#e9ebe6` | `#271815` | `#0f2c42` | user message bubbles |
+| `--danger` | `#b42318` | `#ff6f61` | `#ff6f61` | errors, DENY |
+| `--warn` | `#a15c07` | `#f2b45f` | `#f2b45f` | warnings, ASK |
+| `--ok` | `#067647` | `#9ccf87` | `#7fd2b0` | success |
+| `--info` | `#175cd3` | `#e6b37a` | `#7fc9e8` | informational notes |
 
-The accent carries the theme's name: **teal** by day, **ember** by night. The
+The accent carries the theme's name: **teal** by day, **ember** by night,
+**red moon** over the **night ocean** in MoonOceans. The
 crescent logo (favicon, sidebar brand, About panel, app icon) inherits it via
 `currentColor`.
 

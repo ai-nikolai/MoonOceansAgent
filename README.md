@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ai-nikolai/SuperAgent/main/superagent/web/favicon.svg" width="84" alt="SuperAgent crescent logo">
+  <img src="https://raw.githubusercontent.com/ai-nikolai/SuperAgent/main/superagent/web/favicon.svg" width="84" alt="MoonOceans Agent logo: a red moon over the night ocean with a moon river">
 </p>
 
-<h1 align="center">SuperAgent</h1>
+<h1 align="center">MoonOceans Agent</h1>
 
 <p align="center">
   <a href="https://github.com/ai-nikolai/SuperAgent/actions/workflows/ci.yml"><img src="https://github.com/ai-nikolai/SuperAgent/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
@@ -12,8 +12,8 @@
   <a href="https://github.com/ai-nikolai/SuperAgent/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ai-nikolai/SuperAgent?color=d95d4c" alt="License"></a>
 </p>
 
-A minimal, local-first desktop app for [mini-code](../mini-code-cli). SuperAgent
-wraps mini-code's headless NDJSON protocol (`mini-code --protocol`) in a quiet,
+A minimal, local-first desktop app for [mini-code](../mini-code-cli). MoonOceans Agent
+(formerly SuperAgent) wraps mini-code's headless NDJSON protocol (`mini-code --protocol`) in a quiet,
 fast web UI served from your own machine and shown in a native window.
 
 ## Screenshots

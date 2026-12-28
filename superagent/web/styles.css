@@ -37,7 +37,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):not([data-theme="moonoceans"]) {
     color-scheme: dark;
     --bg: #140c0b;
     --bg-elevated: #1c1210;
@@ -97,6 +97,38 @@
   --ok-soft: rgba(156, 207, 135, 0.12);
   --info: #e6b37a;
   --info-soft: rgba(230, 179, 122, 0.12);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 34px rgba(0, 0, 0, 0.50);
+  --shadow-lg: 0 28px 80px rgba(0, 0, 0, 0.66);
+}
+
+:root[data-theme="moonoceans"] {
+  color-scheme: dark;
+  --bg: #071726;               /* night ocean */
+  --bg-elevated: #0d2334;
+  --sidebar-bg: #05121e;
+  --panel: #0d2334;
+  --code-bg: #06131f;
+  --code-border: #16344a;
+  --border: #14304a;
+  --border-strong: #24506e;
+  --text: #e8f2f8;
+  --text-soft: #bcd4e4;
+  --muted: #88a6bc;
+  --faint: #5d7d94;
+  --accent: #e8704f;           /* red moon */
+  --accent-hover: #f58c6b;
+  --accent-soft: rgba(232, 112, 79, 0.15);
+  --accent-contrast: #08131c;
+  --user-bg: #0f2c42;
+  --danger: #ff6f61;
+  --danger-soft: rgba(255, 111, 97, 0.14);
+  --warn: #f2b45f;
+  --warn-soft: rgba(242, 180, 95, 0.13);
+  --ok: #7fd2b0;
+  --ok-soft: rgba(127, 210, 176, 0.12);
+  --info: #7fc9e8;             /* moon river */
+  --info-soft: rgba(127, 201, 232, 0.12);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 12px 34px rgba(0, 0, 0, 0.50);
   --shadow-lg: 0 28px 80px rgba(0, 0, 0, 0.66);

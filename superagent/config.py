@@ -16,7 +16,7 @@ import json
 import os
 import tempfile
 
-APP_NAME = "SuperAgent"
+APP_NAME = "MoonOceans Agent"
 CONFIG_VERSION = 1
 DEFAULT_REMOTE_ZIPAPP = ".local/share/superagent/mini_code.pyz"
 

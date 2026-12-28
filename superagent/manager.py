@@ -1832,7 +1832,7 @@ class Manager:
             last_session = copy.deepcopy(self.config.get("last_session"))
             ui_preferences = copy.deepcopy(self.config.get("ui") or {})
         return {
-            "app": "SuperAgent",
+            "app": "MoonOceans Agent",
             "version": __version__,
             "hosts": hosts,
             "last_host": last_host,
