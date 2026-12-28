@@ -119,16 +119,29 @@ displays) on every release:
 
 | Platform | Asset |
 | --- | --- |
-| macOS arm64 / x86_64 | `SuperAgent-<version>-macos-arm64.dmg`, `…‑macos-x86_64.dmg` (+ `.zip`) |
+| macOS arm64 | `SuperAgent-<version>-macos-arm64.dmg` (+ `.zip`) |
+| macOS universal | `SuperAgent-<version>-macos-universal.dmg` (+ `.zip`) |
 | Linux x86_64 | `SuperAgent-<version>-linux-x86_64.tar.gz` (+ `.deb`) |
 | Windows x64 | `SuperAgent-<version>-windows-x64.zip` |
 
-### macOS: universal (arm64 + x86_64)
+### macOS: native arm64 + universal
 
-macOS ships one **universal2** binary, `superagent-macos-universal` /
-`SuperAgent-<version>-macos-universal.dmg|.zip`, which runs on both Apple
-silicon and Intel. `install.sh` prefers it and falls back to the
-per-architecture asset.
+Each release ships **two** macOS builds:
+
+| Build | Assets | For |
+| --- | --- | --- |
+| native arm64 | `superagent-macos-arm64`, `SuperAgent-<v>-macos-arm64.dmg|.zip` | Apple silicon (smaller, no translation) |
+| universal2 | `superagent-macos-universal`, `SuperAgent-<v>-macos-universal.dmg|.zip` | Intel, and any Apple silicon fallback |
+
+`install.sh` picks the native arm64 build on Apple silicon and the universal
+build on Intel (each falls back to the other). Build both in one run:
+
+```bash
+SUPERAGENT_ARCH="arm64 universal" \
+SUPERAGENT_UNIVERSAL_PYTHON=/tmp/uvenv/bin/python \
+SUPERAGENT_NOTARY_PROFILE=superagent-notary \
+  python3 scripts/release.py --attach-ci
+```
 
 PyInstaller can only merge the two slices when the interpreter itself is
 universal2, so this needs a **python.org CPython** (Homebrew's is single-arch):
@@ -139,9 +152,6 @@ installer -pkg python-3.12.7-macos11.pkg -target CurrentUserHomeDirectory
 FW=~/Library/Frameworks/Python.framework/Versions/3.12
 "$FW/bin/python3.12" -m venv /tmp/uvenv
 /tmp/uvenv/bin/pip install pyinstaller "mini-code-cli==<pinned>"
-
-SUPERAGENT_ARCH=universal SUPERAGENT_NOTARY_PROFILE=superagent-notary \
-  /tmp/uvenv/bin/python scripts/release.py --attach-ci
 ```
 
 Gotcha: the python.org framework hard-codes `/Library/Frameworks/Python.framework`

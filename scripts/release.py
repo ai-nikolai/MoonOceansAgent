@@ -82,11 +82,7 @@ def host_platform():
     system = platform.system().lower()
     machine = platform.machine().lower()
     if system == "darwin":
-        # SUPERAGENT_ARCH=universal builds a universal2 binary (needs a
-        # universal2 CPython, e.g. the python.org framework) and names the
-        # assets macos-universal.
-        arch = os.environ.get("SUPERAGENT_ARCH") or (
-            "arm64" if machine in ("arm64", "aarch64") else "x86_64")
+        arch = "arm64" if machine in ("arm64", "aarch64") else "x86_64"
         return "macos", arch, DIST / "superagent", f"superagent-macos-{arch}"
     if system == "linux":
         arch = "arm64" if machine in ("arm64", "aarch64") else "x86_64"
@@ -94,6 +90,33 @@ def host_platform():
     if os.name == "nt":
         return "windows", "x64", DIST / "superagent.exe", "superagent-windows-x64.exe"
     sys.exit(f"unsupported build platform: {system} {machine}")
+
+
+def host_arches(plat, default_arch):
+    """Which architectures to build.
+
+    macOS ships two: a native ``arm64`` (smaller, no Rosetta on Apple silicon)
+    and a ``universal`` build that covers Intel. Select with
+    ``SUPERAGENT_ARCH="arm64 universal"`` (space or comma separated); other
+    platforms build their single host architecture.
+    """
+    spec = os.environ.get("SUPERAGENT_ARCH", "").strip()
+    if plat != "macos" or not spec:
+        return [default_arch]
+    arches = [part for part in spec.replace(",", " ").split() if part]
+    return arches or [default_arch]
+
+
+def python_for_arch(arch):
+    """Interpreter to build this architecture with.
+
+    A universal2 binary can only be produced by a universal2 CPython, so
+    SUPERAGENT_UNIVERSAL_PYTHON points at one (the python.org framework);
+    every other architecture uses the interpreter running this script.
+    """
+    if arch == "universal":
+        return os.environ.get("SUPERAGENT_UNIVERSAL_PYTHON") or sys.executable
+    return sys.executable
 
 
 def preflight(version, dry):
@@ -129,20 +152,12 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def collect_uploads(version, asset_name, binary_path, attach_ci, dry):
+def collect_uploads(version, staged_binaries, attach_ci, dry):
     """Every file that goes into the release, as (path, asset name) pairs."""
-    uploads = []
-    if binary_path.is_file():
-        staged = DIST / asset_name
-        if staged != binary_path:
-            if dry:
-                print(f"  $ cp {binary_path} {staged}")
-            else:
-                shutil.copy2(binary_path, staged)
-                staged.chmod(0o755)
-        uploads.append(staged)
-    else:
-        sys.exit(f"missing built binary: {binary_path} (run without --no-build)")
+    uploads = list(staged_binaries)
+    for staged in uploads:
+        if not staged.is_file():
+            sys.exit(f"missing built binary: {staged} (run without --no-build)")
 
     if DESKTOP.is_dir():
         uploads.extend(sorted(p for p in DESKTOP.iterdir() if p.is_file()))
@@ -215,20 +230,12 @@ def main(argv=None):
 
     version = read_version()
     plat, arch, binary, asset_name = host_platform()
-    print(f"SuperAgent {version} -> {plat}/{arch}")
+    arches = host_arches(plat, arch)
+    print(f"SuperAgent {version} -> {plat}/{' + '.join(arches)}")
 
     preflight(version, args.dry_run)
 
-    if not args.no_build:
-        build = [sys.executable, "scripts/build_app.py"]
-        if plat == "macos" and arch == "universal":
-            # Needs a universal2 CPython (the python.org framework): PyInstaller
-            # merges the two slices instead of building one architecture.
-            build += ["--target-arch", "universal2"]
-        run(build, dry=args.dry_run)
-    else:
-        print("skipping build (--no-build)")
-
+    staged = []
     if not args.no_build:
         # dist/desktop is a scratch directory: a leftover bundle from an earlier
         # version would otherwise be shipped alongside this release.
@@ -236,19 +243,37 @@ def main(argv=None):
             for stale in DESKTOP.iterdir():
                 if stale.is_file():
                     stale.unlink()
-        package = [sys.executable, "scripts/package_desktop.py",
-                   "--binary", binary, "--version", version,
-                   "--platform", plat, "--arch", arch]
-        if plat == "macos":
-            # The curl installer fetches the bare executable, so it is signed
-            # separately from the .app bundle.
-            package.append("--sign-binary")
-        run(package, dry=args.dry_run)
+        for variant in arches:
+            python = python_for_arch(variant)
+            build = [python, "scripts/build_app.py"]
+            if plat == "macos" and variant == "universal":
+                # Needs a universal2 CPython (the python.org framework):
+                # PyInstaller merges the two slices.
+                build += ["--target-arch", "universal2"]
+            run(build, dry=args.dry_run)
+            name = (f"superagent-macos-{variant}" if plat == "macos"
+                    else asset_name)
+            target = DIST / name
+            if args.dry_run:
+                print(f"  $ cp {binary} {target}")
+            else:
+                shutil.copy2(binary, target)
+                target.chmod(0o755)
+            staged.append(target)
+            package = [python, "scripts/package_desktop.py",
+                       "--binary", str(binary), "--version", version,
+                       "--platform", plat, "--arch", variant]
+            if plat == "macos":
+                # The curl installer fetches the bare executable, so it is
+                # signed separately from the .app bundle.
+                package.append("--sign-binary")
+            run(package, dry=args.dry_run)
     else:
-        print("skipping packaging (--no-build); reusing dist/desktop")
+        print("skipping build and packaging (--no-build); reusing dist/")
+        staged = [DIST / (f"superagent-macos-{variant}" if plat == "macos"
+                          else asset_name) for variant in arches]
 
-    uploads = collect_uploads(version, asset_name, binary, args.attach_ci,
-                              args.dry_run)
+    uploads = collect_uploads(version, staged, args.attach_ci, args.dry_run)
     checksum_file = write_checksums(uploads, args.dry_run)
     assets = [str(path) for path in uploads] + [str(checksum_file)]
     publish(version, assets, args.dry_run)

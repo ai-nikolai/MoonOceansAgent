@@ -147,8 +147,8 @@ x86_64 and Windows x64 by `.github/workflows/release.yml`.
 Desktop app bundles (with the crescent app icon) are attached to every GitHub
 release at https://github.com/ai-nikolai/SuperAgent/releases/latest:
 
-- **macOS (universal)** — `SuperAgent-<version>-macos-universal.dmg`, one build for Apple
-  silicon and Intel
+- **macOS** — `SuperAgent-<version>-macos-arm64.dmg` for Apple silicon (native) or
+  `SuperAgent-<version>-macos-universal.dmg` for Intel
   (or the matching `.zip`); open the DMG and drag **SuperAgent.app** to
   Applications.
 - **Linux** — `SuperAgent-<version>-linux-x86_64.tar.gz` (extract and run
