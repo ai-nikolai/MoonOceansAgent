@@ -69,6 +69,10 @@
           <button class="jump-latest hidden" id="jump-latest" type="button" aria-label="Jump to latest messages">↓ Jump to latest</button>
         </div>
         <div class="workings-line hidden" id="workings-line" aria-live="polite"></div>
+        <div class="manual-hint hidden" id="manual-hint" role="status">
+          <span class="manual-hint-text">Manual mode — the agent stopped after this step and is waiting for your next instruction.</span>
+          <button type="button" class="ghost-btn" id="manual-continue" title="Send &quot;continue&quot;">Continue</button>
+        </div>
         <div class="composer-wrap">
           <div class="pending-host hidden" id="pending-host"></div>
           <div class="queue-host hidden" id="queue-host" aria-live="polite"></div>

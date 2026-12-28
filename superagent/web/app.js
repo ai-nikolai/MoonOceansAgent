@@ -340,7 +340,8 @@ function cacheEls() {
     "chat-title", "chat-meta", "context-meter", "context-fill",
     "context-percent", "drawer-toggle",
     "update-btn", "update-btn-text", "theme-toggle", "transport-banner",
-    "transcript", "jump-latest", "workings-line", "composer", "composer-input", "composer-status",
+    "transcript", "jump-latest", "workings-line", "manual-hint", "manual-continue",
+    "composer", "composer-input", "composer-status",
     "composer-provider-select", "composer-provider-refresh",
     "queue-btn", "stop-btn", "send-btn",
     "pending-host", "queue-host", "drawer", "drawer-tabs", "drawer-refresh", "drawer-close",
@@ -754,8 +755,26 @@ function renderQueue() {
   </div>`;
 }
 
+// Manual mode (auto_mode off) stops after one step and waits for the user, the
+// way the CLI's "You >" prompt does; without a hint the chat just looks stuck.
+function manualMode(chat) {
+  return !!(chat && chat.state && chat.state.auto_mode === false);
+}
+
+function updateManualHint() {
+  const host = els["manual-hint"];
+  if (!host) return;
+  const chat = store.chat;
+  const hasReplied = !!chat && (chat.transcript || []).some(
+    (entry) => entry.type === "message" && entry.role === "assistant");
+  const visible = !!chat && chat.connected && !chat.busy && !store.showHome
+    && hasReplied && manualMode(chat) && !(chat.pending || []).length;
+  host.classList.toggle("hidden", !visible);
+}
+
 function renderComposer() {
   renderQueue();
+  updateManualHint();
   const chat = store.chat;
   const input = els["composer-input"];
   const sendBtn = els["send-btn"];
@@ -3864,6 +3883,10 @@ function bindEvents() {
   els["update-btn"].addEventListener("click", () => openUpdateModal());
   els["theme-toggle"].addEventListener("click", () => openAppearanceModal());
   els["about-btn"].addEventListener("click", () => openAboutModal());
+  els["manual-continue"].addEventListener("click", () => {
+    if (!store.chat || store.chat.busy) return;
+    sendPromptText("continue");
+  });
   els["drawer-toggle"].addEventListener("click", () => {
     if (!store.chat) return;
     if (!store.drawerOpen) store.drawerTab = "overview";
