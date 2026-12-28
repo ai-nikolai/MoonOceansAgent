@@ -141,15 +141,30 @@ def _macos_app_bundle(executable=None):
     return ""
 
 
-def _frozen_asset_name(platform_name, arch, app_bundle):
+def _frozen_asset_candidates(platform_name, arch, app_bundle, version=""):
+    """Release asset names to look for, best match first.
+
+    The macOS bundles carry the version and, since 0.1.45, a universal build
+    (``SuperAgent-<version>-macos-universal.zip``), so no single constant name
+    can be right for every release: the candidates cover the current scheme and
+    the older per-architecture and unversioned names. The single-file binaries
+    kept a stable name (``superagent-macos-universal`` since 0.1.45,
+    ``superagent-macos-<arch>`` before).
+    """
+    version = str(version or "").strip().lstrip("vV")
     if platform_name == "macos":
         if app_bundle:
-            return f"SuperAgent-macos-{arch}.zip"
-        return f"superagent-macos-{arch}"
+            candidates = []
+            if version:
+                candidates.append(f"SuperAgent-{version}-macos-universal.zip")
+                candidates.append(f"SuperAgent-{version}-macos-{arch}.zip")
+            candidates.append(f"SuperAgent-macos-{arch}.zip")  # <= 0.1.42
+            return candidates
+        return ["superagent-macos-universal", f"superagent-macos-{arch}"]
     if platform_name == "linux":
-        return f"superagent-linux-{arch}"
+        return [f"superagent-linux-{arch}"]
     if platform_name == "windows":
-        return "superagent-windows-x64.exe"
+        return ["superagent-windows-x64.exe"]
     raise UpdaterError(f"Self-update is not supported on {platform_name}.")
 
 
@@ -339,9 +354,6 @@ class Updater:
                 else "standalone build (GitHub release)")
             result["project_url"] = GITHUB_RELEASES_PAGE
             try:
-                asset_name = _frozen_asset_name(
-                    self.platform_name, self.arch, bool(self.app_bundle))
-                result["asset_name"] = asset_name
                 with _open_url(
                         self.github_url, timeout=8,
                         headers={"Accept": "application/vnd.github+json"}) as response:
@@ -351,13 +363,26 @@ class Updater:
                     raise ValueError("GitHub release response did not include a tag")
                 assets = [item for item in (payload.get("assets") or [])
                           if isinstance(item, dict)]
-                asset = next((item for item in assets
-                              if str(item.get("name") or "") == asset_name), None)
-                checksum = next((item for item in assets
-                                 if str(item.get("name") or "") == "SHA256SUMS.txt"), None)
+                candidates = _frozen_asset_candidates(
+                    self.platform_name, self.arch, bool(self.app_bundle), latest)
+                by_name = {str(item.get("name") or ""): item for item in assets}
+                asset = next((by_name[name] for name in candidates
+                              if name in by_name), None)
+                if asset is None and self.platform_name == "macos" and self.app_bundle:
+                    # Last resort so a future rename cannot break self-update:
+                    # any macOS app-bundle zip of this release will do.
+                    asset = next(
+                        (item for item in assets
+                         if str(item.get("name") or "").startswith("SuperAgent")
+                         and "macos" in str(item.get("name") or "").lower()
+                         and str(item.get("name") or "").endswith(".zip")), None)
+                asset_name = str(asset.get("name")) if asset else candidates[0]
+                result["asset_name"] = asset_name
+                checksum = by_name.get("SHA256SUMS.txt")
                 if asset is None:
                     raise UpdaterError(
-                        f"Release v{latest} does not include {asset_name}")
+                        f"Release v{latest} does not include any of: "
+                        + ", ".join(candidates))
                 if checksum is None:
                     raise UpdaterError(
                         f"Release v{latest} is missing SHA256SUMS.txt")

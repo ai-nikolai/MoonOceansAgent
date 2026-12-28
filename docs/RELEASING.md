@@ -300,7 +300,7 @@ gh release view v0.1.42 -R ai-nikolai/SuperAgent          # assets + SHA256SUMS.
 gh run list -R ai-nikolai/SuperAgent --limit 5            # CI (tests) green on the tag
 curl -fsSL https://nikolairozanov.com/install.sh | sh -s -- --version 0.1.42
 superagent --version                                      # 0.1.42
-cd /tmp && unzip -q ~/Downloads/SuperAgent-macos-arm64.zip
+cd /tmp && unzip -q ~/Downloads/SuperAgent-<version>-macos-universal.zip
 spctl -a -vvv -t exec SuperAgent.app                      # source=Notarized Developer ID
 xcrun stapler validate SuperAgent.app                     # "The validate action worked!"
 ```
