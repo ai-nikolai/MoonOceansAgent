@@ -43,17 +43,22 @@ def _pixel(x, y):
         t = _clamp(y / horizon)
         color = _mix((0.031, 0.086, 0.145), (0.086, 0.208, 0.318), t)
         mx, my, mr = 0.5, 0.34, 0.175
-        # a waxing crescent: the disc minus a cut-out circle to its left, so the
-        # lit limb is on the right (the side that grows). The cut circle is a touch
-        # larger than the disc so the limb tapers to two points, and there is no
-        # glow ring - a halo around a thin limb reads as a lunar eclipse.
-        ox, oy, orad = mx - 0.115, my, 0.190
+        # a waxing crescent: the disc minus a cut-out circle to its upper-left, so
+        # the lit limb sits lower-right - the tilt a growing crescent has. The cut
+        # circle is a touch larger than the disc so the limb tapers to two points.
+        ox, oy, orad = mx - 0.105, my - 0.045, 0.190
         d = math.hypot(x - mx, y - my)
         cut = math.hypot(x - ox, y - oy) <= orad
         if d <= mr and not cut:
             # the red crescent: warm at the top, deep red towards the base
             moon_t = _clamp((x * 0.45 + (y - (my - mr)) / (2 * mr) * 0.55))
-            color = _mix((1.0, 0.478, 0.333), (0.702, 0.216, 0.165), moon_t)
+            return _mix((1.0, 0.478, 0.333), (0.702, 0.216, 0.165), moon_t)
+        # a tight glow hugging the lit limb only: never around the dark disc, so
+        # it cannot read as an eclipse ring
+        glow = 0.055
+        if not cut and mr < d <= mr + glow:
+            falloff = 1.0 - (d - mr) / glow
+            return _mix(color, (0.95, 0.45, 0.30), 0.40 * falloff * falloff)
         return color
 
     # night ocean: lighter at the horizon, near-black in the depths
