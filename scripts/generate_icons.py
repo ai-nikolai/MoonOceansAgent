@@ -48,17 +48,20 @@ def _pixel(x, y):
         # circle is a touch larger than the disc so the limb tapers to two points.
         ox, oy, orad = mx - 0.105, my - 0.045, 0.190
         d = math.hypot(x - mx, y - my)
-        cut = math.hypot(x - ox, y - oy) <= orad
-        if d <= mr and not cut:
+        dc = math.hypot(x - ox, y - oy)
+        # Signed distance to the crescent itself: inside the disc and outside the
+        # cut circle. Taking the max of the two constraints means the glow fades
+        # smoothly on *both* sides of the lit limb - no cut-out edge, no ring
+        # around the dark part of the disc (which read as a lunar eclipse).
+        sdf = max(d - mr, orad - dc)
+        if sdf <= 0.0:
             # the red crescent: warm at the top, deep red towards the base
             moon_t = _clamp((x * 0.45 + (y - (my - mr)) / (2 * mr) * 0.55))
             return _mix((1.0, 0.478, 0.333), (0.702, 0.216, 0.165), moon_t)
-        # a tight glow hugging the lit limb only: never around the dark disc, so
-        # it cannot read as an eclipse ring
-        glow = 0.055
-        if not cut and mr < d <= mr + glow:
-            falloff = 1.0 - (d - mr) / glow
-            return _mix(color, (0.95, 0.45, 0.30), 0.40 * falloff * falloff)
+        glow = 0.070
+        if sdf < glow:
+            falloff = 1.0 - sdf / glow
+            return _mix(color, (0.95, 0.45, 0.30), 0.42 * falloff * falloff)
         return color
 
     # night ocean: lighter at the horizon, near-black in the depths
