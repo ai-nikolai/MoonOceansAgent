@@ -1,6 +1,6 @@
 include README.md
 include LICENSE
-recursive-include superagent/web *
+recursive-include moonoceans/web *
 recursive-include scripts *.py
 recursive-include docs/screenshots *.jpg
 global-exclude __pycache__

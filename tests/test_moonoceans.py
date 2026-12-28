@@ -1,4 +1,4 @@
-"""SuperAgent backend tests: protocol, hosts (local + fake SSH), server."""
+"""MoonOceans backend tests: protocol, hosts (local + fake SSH), server."""
 import hashlib
 import io
 import json
@@ -15,12 +15,12 @@ import urllib.request
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from superagent import config as config_mod
-from superagent import hosts as hosts_mod
-from superagent.manager import Manager, NotFoundError
-from superagent.server import start_server
-from superagent.updater import Updater, UpdaterError
-from superagent import shell as shell_mod
+from moonoceans import config as config_mod
+from moonoceans import hosts as hosts_mod
+from moonoceans.manager import Manager, NotFoundError
+from moonoceans.server import start_server
+from moonoceans.updater import Updater, UpdaterError
+from moonoceans import shell as shell_mod
 
 
 class MockLLM:
@@ -133,12 +133,12 @@ def collect_until(chat, predicate, timeout=15.0, start_index=0):
         chat.unsubscribe(inbox)
 
 
-class SuperAgentBase(unittest.TestCase):
+class MoonOceansBase(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.mkdtemp(prefix="superagent-test-")
-        self.old_home = os.environ.get("SUPERAGENT_HOME")
+        self.tmp = tempfile.mkdtemp(prefix="moonoceans-test-")
+        self.old_home = os.environ.get("MOONOCEANS_HOME")
         self.old_mini_path = os.environ.get("MINI_CODE_PATH")
-        os.environ["SUPERAGENT_HOME"] = os.path.join(self.tmp, "home")
+        os.environ["MOONOCEANS_HOME"] = os.path.join(self.tmp, "home")
         # Ensure the sibling mini-code checkout is found for local tests.
         sibling = os.path.join(
             os.path.dirname(os.path.dirname(os.path.dirname(
@@ -159,9 +159,9 @@ class SuperAgentBase(unittest.TestCase):
         if self.llm is not None:
             self.llm.close()
         if self.old_home is None:
-            os.environ.pop("SUPERAGENT_HOME", None)
+            os.environ.pop("MOONOCEANS_HOME", None)
         else:
-            os.environ["SUPERAGENT_HOME"] = self.old_home
+            os.environ["MOONOCEANS_HOME"] = self.old_home
         if self.old_mini_path is None:
             os.environ.pop("MINI_CODE_PATH", None)
         else:
@@ -185,23 +185,23 @@ class SuperAgentBase(unittest.TestCase):
 
 class VersionTest(unittest.TestCase):
     def test_package_version_matches_pyproject(self):
-        """`superagent --version` reads __version__, the release reads pyproject.
+        """`moonoceans --version` reads __version__, the release reads pyproject.
 
         They drifted once (0.1.41 shipped binaries reporting 0.1.40), so the two
         are pinned together here and again in the release workflow.
         """
         import re
-        import superagent
+        import moonoceans
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         text = open(os.path.join(root, "pyproject.toml"), encoding="utf-8").read()
         match = re.search(r'(?m)^version = "([^"]+)"', text)
         self.assertIsNotNone(match, "no static version in pyproject.toml")
         self.assertEqual(
-            superagent.__version__, match.group(1),
-            "bump superagent/__init__.py __version__ together with pyproject.toml")
+            moonoceans.__version__, match.group(1),
+            "bump moonoceans/__init__.py __version__ together with pyproject.toml")
 
 
-class HostBuilderTest(SuperAgentBase):
+class HostBuilderTest(MoonOceansBase):
     def test_build_mc_args(self):
         args = hosts_mod.build_mc_args(
             "/tmp/project", resume_session="sid",
@@ -222,10 +222,10 @@ class HostBuilderTest(SuperAgentBase):
         self.assertIn("predict-files", args)
 
     def test_relaunch_env_drops_stale_pyinstaller_extraction_vars(self):
-        from superagent import __main__ as main_mod
+        from moonoceans import __main__ as main_mod
         old_env = dict(os.environ)
         try:
-            os.environ["_PYI_ARCHIVE_FILE"] = "/Applications/SuperAgent.app/Contents/MacOS/SuperAgent"
+            os.environ["_PYI_ARCHIVE_FILE"] = "/Applications/MoonOceans.app/Contents/MacOS/MoonOceans"
             os.environ["_PYI_APPLICATION_HOME_DIR"] = "/tmp/_MEIold"
             os.environ["_PYI_PARENT_PROCESS_LEVEL"] = "1"
             os.environ["_MEIPASS2"] = "/tmp/_MEIold"
@@ -265,7 +265,7 @@ class HostBuilderTest(SuperAgentBase):
             "port": 2222, "identity_file": "~/.ssh/key",
             "ssh_options": "-o ProxyJump=bastion",
             "environment": {"FOO": "a b"},
-            "remote_zipapp": ".local/share/superagent/mini_code.pyz",
+            "remote_zipapp": ".local/share/moonoceans/mini_code.pyz",
         }
         base = hosts_mod.ssh_base_command(host)
         self.assertEqual(base[0], "ssh")
@@ -287,7 +287,7 @@ class HostBuilderTest(SuperAgentBase):
         cmd = hosts_mod.remote_spec_command(
             zip_spec, host, ["--protocol", "--allowed-dir",
                              hosts_mod.WORKDIR_PLACEHOLDER])
-        self.assertIn('"$HOME"/.local/share/superagent/mini_code.pyz', cmd)
+        self.assertIn('"$HOME"/.local/share/moonoceans/mini_code.pyz', cmd)
 
     def test_ssh_password_uses_askpass_and_stays_private(self):
         manager = Manager()
@@ -326,7 +326,7 @@ class HostBuilderTest(SuperAgentBase):
 
     def test_dynamic_ssh_askpass_broker_prompts_and_cancels(self):
         import subprocess
-        from superagent.ssh_prompts import AskpassBroker, _prompt_flags
+        from moonoceans.ssh_prompts import AskpassBroker, _prompt_flags
         self.assertEqual(_prompt_flags("Verification code:"), (True, False))
         self.assertEqual(_prompt_flags("Password:"), (True, True))
         remembered = []
@@ -342,7 +342,7 @@ class HostBuilderTest(SuperAgentBase):
             env, pass_file = hosts_mod._prepare_ssh_env(host)
             self.assertIsNone(pass_file)
             proc = subprocess.Popen(
-                [sys.executable, "-m", "superagent", "--ssh-askpass",
+                [sys.executable, "-m", "moonoceans", "--ssh-askpass",
                  "Password:"],
                 env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 text=True)
@@ -365,7 +365,7 @@ class HostBuilderTest(SuperAgentBase):
             # Cancelling the prompt makes ssh fail cleanly.
             env2, _ = hosts_mod._prepare_ssh_env(host)
             proc2 = subprocess.Popen(
-                [sys.executable, "-m", "superagent", "--ssh-askpass",
+                [sys.executable, "-m", "moonoceans", "--ssh-askpass",
                  "Password:"],
                 env=env2, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 text=True)
@@ -387,7 +387,7 @@ class HostBuilderTest(SuperAgentBase):
 
     def test_ssl_context_loads_ca_certificates(self):
         from mini_code_cli import utils as mini_utils
-        from superagent import updater
+        from moonoceans import updater
         self.assertTrue(mini_utils._ssl_context().get_ca_certs())
         self.assertTrue(updater._ssl_context().get_ca_certs())
 
@@ -455,9 +455,9 @@ class HostBuilderTest(SuperAgentBase):
         self.assertGreater(len(payload), 1000)
 
 
-class ChatFlowTest(SuperAgentBase):
+class ChatFlowTest(MoonOceansBase):
     def test_streaming_settings_and_sessions(self):
-        self.llm = MockLLM([{"text": "Hello from SuperAgent"}])
+        self.llm = MockLLM([{"text": "Hello from MoonOceans"}])
         manager = self.local_manager()
         snapshot = manager.open_chat({
             "host_id": "local", "workdir": self.tmp,
@@ -500,7 +500,7 @@ class ChatFlowTest(SuperAgentBase):
                              ["user", "assistant"])
             self.assertEqual(messages[0]["content"], "hi")
             self.assertEqual(messages[1]["content"],
-                             "Hello from SuperAgent")
+                             "Hello from MoonOceans")
             self.assertTrue(all(entry.get("created_at") > 0
                                 for entry in messages))
             self.assertEqual(final["state"]["usage"]["total_tokens"], 9)
@@ -576,7 +576,7 @@ class ChatFlowTest(SuperAgentBase):
         restored = manager.get_chat(restored_snapshot["id"])
         contents = [e.get("content") for e in restored.transcript
                     if e.get("type") == "message"]
-        self.assertIn("hello from superagent", " ".join(contents).lower())
+        self.assertIn("hello from moonoceans", " ".join(contents).lower())
         manager.close_chat(restored_snapshot["id"])
 
     def test_session_keeps_running_when_switching_and_reattaches_live_chat(self):
@@ -1153,7 +1153,7 @@ class ChatFlowTest(SuperAgentBase):
             manager.close_chat(snapshot["id"])
 
 
-class FakeSshTest(SuperAgentBase):
+class FakeSshTest(MoonOceansBase):
     def setUp(self):
         super().setUp()
         self.remote_home = os.path.join(self.tmp, "remote-home")
@@ -1215,7 +1215,7 @@ class FakeSshTest(SuperAgentBase):
                                                     self.manager.config)
         self.assertTrue(installed["ok"])
         self.assertTrue(os.path.isfile(os.path.join(
-            self.remote_home, ".local", "share", "superagent",
+            self.remote_home, ".local", "share", "moonoceans",
             "mini_code.pyz")))
         after = self.manager.test_host("remote")
         self.assertTrue(after["ok"], after)
@@ -1340,7 +1340,7 @@ class FakeSshTest(SuperAgentBase):
             self.manager.close_chat(snapshot["id"])
 
 
-class UpdaterTest(SuperAgentBase):
+class UpdaterTest(MoonOceansBase):
     def _serve_pypi(self, version):
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args):
@@ -1387,7 +1387,7 @@ class UpdaterTest(SuperAgentBase):
         self.assertTrue(result["updated"])
         self.assertEqual(result["latest_version"], "9.9.9")
         self.assertTrue(calls)
-        self.assertIn("superagent-desktop", calls[0])
+        self.assertIn("moonoceans", calls[0])
         self.assertIn("--upgrade", calls[0])
         self.assertTrue(relaunched.wait(2.0))
 
@@ -1464,12 +1464,12 @@ class UpdaterTest(SuperAgentBase):
         return f"http://127.0.0.1:{server.server_address[1]}/releases/latest"
 
     def test_frozen_standalone_update_replaces_executable(self):
-        target = os.path.join(self.tmp, "superagent")
+        target = os.path.join(self.tmp, "moonoceans")
         with open(target, "wb") as handle:
             handle.write(b"old-binary")
         os.chmod(target, 0o755)
         github_url = self._serve_github_release(
-            "9.9.9", {"superagent-linux-x86_64": b"new-binary"})
+            "9.9.9", {"moonoceans-linux-x86_64": b"new-binary"})
         relaunched = threading.Event()
         updater = Updater(
             on_relaunch=relaunched.set, github_url=github_url,
@@ -1481,7 +1481,7 @@ class UpdaterTest(SuperAgentBase):
         self.assertEqual(info["latest_version"], "9.9.9")
         self.assertTrue(info["update_available"])
         self.assertTrue(info["can_update"])
-        self.assertEqual(info["asset_name"], "superagent-linux-x86_64")
+        self.assertEqual(info["asset_name"], "moonoceans-linux-x86_64")
         self.assertIsNone(info["error"])
         result = updater.install_latest()
         self.assertTrue(result["ok"])
@@ -1493,24 +1493,24 @@ class UpdaterTest(SuperAgentBase):
         self.assertTrue(relaunched.wait(2.0))
 
     def test_frozen_macos_app_bundle_update(self):
-        app_dir = os.path.join(self.tmp, "SuperAgent.app")
+        app_dir = os.path.join(self.tmp, "MoonOceans.app")
         macos_dir = os.path.join(app_dir, "Contents", "MacOS")
         os.makedirs(macos_dir)
-        executable = os.path.join(macos_dir, "SuperAgent")
+        executable = os.path.join(macos_dir, "MoonOceans")
         with open(executable, "wb") as handle:
             handle.write(b"old-mac-binary")
         with open(os.path.join(app_dir, "Contents", "Info.plist"), "wb") as handle:
             handle.write(b"old-plist")
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-            binary_info = zipfile.ZipInfo("SuperAgent.app/Contents/MacOS/SuperAgent")
+            binary_info = zipfile.ZipInfo("MoonOceans.app/Contents/MacOS/MoonOceans")
             binary_info.external_attr = 0o100755 << 16
             archive.writestr(binary_info, b"new-mac-binary")
-            plist_info = zipfile.ZipInfo("SuperAgent.app/Contents/Info.plist")
+            plist_info = zipfile.ZipInfo("MoonOceans.app/Contents/Info.plist")
             plist_info.external_attr = 0o100644 << 16
             archive.writestr(plist_info, b"new-plist")
         github_url = self._serve_github_release(
-            "9.9.9", {"SuperAgent-macos-arm64.zip": buffer.getvalue()})
+            "9.9.9", {"MoonOceans-macos-arm64.zip": buffer.getvalue()})
         relaunched = threading.Event()
         updater = Updater(
             on_relaunch=relaunched.set, github_url=github_url,
@@ -1519,7 +1519,7 @@ class UpdaterTest(SuperAgentBase):
             executable_path=executable, app_bundle=app_dir,
             relaunch_delay=0.05)
         info = updater.check(refresh=True)
-        self.assertEqual(info["asset_name"], "SuperAgent-macos-arm64.zip")
+        self.assertEqual(info["asset_name"], "MoonOceans-macos-arm64.zip")
         result = updater.install_latest()
         self.assertTrue(result["updated"])
         with open(executable, "rb") as handle:
@@ -1529,13 +1529,13 @@ class UpdaterTest(SuperAgentBase):
         self.assertTrue(relaunched.wait(2.0))
 
     def test_frozen_update_rejects_bad_checksum(self):
-        target = os.path.join(self.tmp, "superagent")
+        target = os.path.join(self.tmp, "moonoceans")
         with open(target, "wb") as handle:
             handle.write(b"old-binary")
         os.chmod(target, 0o755)
         github_url = self._serve_github_release(
-            "9.9.9", {"superagent-linux-x86_64": b"new-binary"},
-            checksum_text="0" * 64 + "  superagent-linux-x86_64\n")
+            "9.9.9", {"moonoceans-linux-x86_64": b"new-binary"},
+            checksum_text="0" * 64 + "  moonoceans-linux-x86_64\n")
         updater = Updater(
             github_url=github_url, current_version="0.1.3", frozen=True,
             platform_name="linux", arch="x86_64",
@@ -1556,14 +1556,14 @@ class UpdaterTest(SuperAgentBase):
         frozen = Updater(github_url="http://127.0.0.1:1/json",
                          current_version="0.1.0", frozen=True,
                          platform_name="linux", arch="x86_64",
-                         executable_path="/tmp/superagent", app_bundle="")
+                         executable_path="/tmp/moonoceans", app_bundle="")
         info = frozen.check(refresh=True)
         self.assertFalse(info["update_available"])
         self.assertFalse(info["can_update"])
         self.assertIn("Could not check GitHub releases", info["error"])
 
 
-class ServerTest(SuperAgentBase):
+class ServerTest(MoonOceansBase):
     def test_http_auth_state_chat_and_sse(self):
         self.llm = MockLLM([{"text": "via http"}])
         manager = self.local_manager()
@@ -1578,8 +1578,8 @@ class ServerTest(SuperAgentBase):
                     "update_available": True,
                     "can_update": True,
                     "frozen": False,
-                    "install_method": "PyPI (superagent-desktop)",
-                    "project_url": "https://pypi.org/project/superagent-desktop/",
+                    "install_method": "PyPI (moonoceans)",
+                    "project_url": "https://pypi.org/project/moonoceans/",
                     "error": None,
                 }
 
@@ -1599,7 +1599,7 @@ class ServerTest(SuperAgentBase):
         def request(path, method="GET", body=None, auth=True, raw=False):
             headers = {}
             if auth:
-                headers["X-SuperAgent-Token"] = token
+                headers["X-MoonOceans-Token"] = token
             data = None
             if body is not None:
                 headers["Content-Type"] = "application/json"

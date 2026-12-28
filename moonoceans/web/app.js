@@ -1,4 +1,4 @@
-/* SuperAgent frontend — vanilla ES module, zero dependencies. */
+/* MoonOceans frontend — vanilla ES module, zero dependencies. */
 
 const TOKEN = new URLSearchParams(location.search).get("token") || "";
 
@@ -196,7 +196,7 @@ class ApiError extends Error {
 
 const api = {
   async request(path, { method = "GET", body, signal } = {}) {
-    const headers = { "X-SuperAgent-Token": TOKEN };
+    const headers = { "X-MoonOceans-Token": TOKEN };
     if (body !== undefined) headers["Content-Type"] = "application/json";
     let res;
     try {
@@ -2225,7 +2225,7 @@ function renderProvidersModal() {
         <input id="pf-apikey" class="input" type="password" value="${escapeHtml(draft.api_key)}" placeholder="${draft.has_api_key && !draft.clearKey ? `saved (${draft.api_key_hint || "set"}) — leave blank to keep` : "optional"}" autocomplete="off" ${draft.clearKey ? "disabled" : ""}>
         ${draft.has_api_key ? `<button type="button" class="ghost-btn key-clear" id="pf-clear-key">${draft.clearKey ? "Undo clear" : "Clear key"}</button>` : ""}
       </div>
-      <div class="help">API keys are stored locally in <code>~/.config/superagent/config.json</code> (mode 0600) and are never returned to the browser.</div>
+      <div class="help">API keys are stored locally in <code>~/.config/moonoceans/config.json</code> (mode 0600) and are never returned to the browser.</div>
     </div>
     <div class="modal-section">
       <label class="toggle" style="display:inline-flex"><input type="checkbox" id="pf-default" ${draft.set_default ? "checked" : ""}><span>Use as default provider for new sessions</span></label>
@@ -2415,7 +2415,7 @@ function renderUpdateModal(info, state = {}) {
   if (state.phase === "installing") {
     const installingText = info.frozen
       ? "Downloading and verifying the latest desktop release. This can take a moment."
-      : `pip is downloading and installing <code>${escapeHtml(info.package_name || "superagent-desktop")}</code>. This can take a moment.`;
+      : `pip is downloading and installing <code>${escapeHtml(info.package_name || "moonoceans")}</code>. This can take a moment.`;
     hero = `<div class="update-hero"><h3>Installing latest version…</h3><p>${installingText}</p></div>
       <div class="update-progress"><span class="spinner"></span><span>${escapeHtml(state.message || "Installing update…")}</span></div>`;
   } else if (state.phase === "relaunching") {
@@ -2441,7 +2441,7 @@ function renderUpdateModal(info, state = {}) {
     ? `<button class="primary-btn" id="update-install" type="button">${installLabel}</button>`
     : (!busy ? `<button class="ghost-btn" id="update-recheck" type="button">Check again</button>` : "");
   const latestLabel = info.frozen ? "Latest release" : "Latest on PyPI";
-  const projectLabel = info.frozen ? "GitHub releases" : "superagent-desktop";
+  const projectLabel = info.frozen ? "GitHub releases" : "moonoceans";
   openModal(`${modalHead("Update MoonOceans Agent", info.frozen ? "Check GitHub Releases for the latest build and install it in place." : "Check PyPI for the latest release and install it in place.")}
     ${hero}
     <div class="update-versions">
@@ -2450,7 +2450,7 @@ function renderUpdateModal(info, state = {}) {
     </div>
     <div class="kv" style="margin-bottom:12px">
       <span class="k">Install source</span><span class="v">${escapeHtml(info.install_method || "PyPI")}</span>
-      <span class="k">Project</span><span class="v"><a href="${escapeHtml(info.project_url || "https://pypi.org/project/superagent-desktop/")}" rel="noreferrer">${projectLabel}</a></span>
+      <span class="k">Project</span><span class="v"><a href="${escapeHtml(info.project_url || "https://pypi.org/project/moonoceans/")}" rel="noreferrer">${projectLabel}</a></span>
     </div>
     ${note}
     ${state.message && busy ? `<div class="help">${escapeHtml(state.message)}</div>` : ""}
@@ -2499,7 +2499,7 @@ function waitForRelaunch(expectedVersion) {
       return;
     }
     try {
-      const res = await fetch("/api/state", { headers: { "X-SuperAgent-Token": TOKEN } });
+      const res = await fetch("/api/state", { headers: { "X-MoonOceans-Token": TOKEN } });
       if (res.ok) {
         const data = await res.json();
         if (!expectedVersion || data.version === expectedVersion) {
@@ -2554,7 +2554,7 @@ function hostDraftFrom(host) {
     identity_file: host ? (host.identity_file || "") : "",
     ssh_options: host ? (host.ssh_options || "") : "",
     workdir: host ? (host.workdir || "") : "",
-    remote_zipapp: host ? (host.remote_zipapp || ".local/share/superagent/mini_code.pyz") : ".local/share/superagent/mini_code.pyz",
+    remote_zipapp: host ? (host.remote_zipapp || ".local/share/moonoceans/mini_code.pyz") : ".local/share/moonoceans/mini_code.pyz",
     python: host ? (host.python || "") : "",
     mini_code_command: host ? (host.mini_code_command || "") : "",
     mini_code_source: host ? (host.mini_code_source || "") : "",
@@ -2642,7 +2642,7 @@ function renderHostsModal() {
       <div class="row2">
         <div><label class="field-label" for="hf-extra">Extra mini-code CLI args (advanced)</label><input id="hf-extra" class="input mono" value="${escapeHtml(draft.extra_args)}" placeholder="e.g. --cache-dir /scratch/mini"></div>
         <div class="help" style="grid-column:1/-1">Applied to every launch on this host. Most mini-code options live in Session settings instead.</div>
-        ${draft.kind === "ssh" ? `<div><label class="field-label" for="hf-zipapp">Remote zipapp path</label><input id="hf-zipapp" class="input mono" value="${escapeHtml(draft.remote_zipapp)}" placeholder=".local/share/superagent/mini_code.pyz"></div>` : ""}
+        ${draft.kind === "ssh" ? `<div><label class="field-label" for="hf-zipapp">Remote zipapp path</label><input id="hf-zipapp" class="input mono" value="${escapeHtml(draft.remote_zipapp)}" placeholder=".local/share/moonoceans/mini_code.pyz"></div>` : ""}
       </div>
     </div>
     ${probeHtml}
@@ -2674,7 +2674,7 @@ function renderHostsModal() {
       d.port = val("hf-port");
       d.identity_file = val("hf-identity");
       d.ssh_options = val("hf-ssh-options");
-      d.remote_zipapp = val("hf-zipapp") || ".local/share/superagent/mini_code.pyz";
+      d.remote_zipapp = val("hf-zipapp") || ".local/share/moonoceans/mini_code.pyz";
       d.ssh_password = rawVal("hf-password");
       d.clearPassword = !!ms.draft.clearPassword;
     }
@@ -4152,7 +4152,7 @@ async function copyText(text) {
 function showTokenError() {
   document.body.innerHTML = `<div style="max-width:520px;margin:14vh auto;padding:24px;font-family:var(--font-sans);color:var(--text)">
     <h1 style="font-size:20px;margin:0 0 10px">MoonOceans Agent needs a launch token</h1>
-    <p style="color:var(--muted);line-height:1.6">Open the URL printed by <code>superagent --server-only</code> (it includes <code>?token=…</code>), or launch MoonOceans Agent from its desktop entry point.</p>
+    <p style="color:var(--muted);line-height:1.6">Open the URL printed by <code>moonoceans --server-only</code> (it includes <code>?token=…</code>), or launch MoonOceans Agent from its desktop entry point.</p>
   </div>`;
 }
 

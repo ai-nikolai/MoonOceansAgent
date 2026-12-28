@@ -1,4 +1,4 @@
-"""Command line entry point: ``superagent`` / ``python -m superagent``."""
+"""Command line entry point: ``moonoceans`` / ``python -m moonoceans``."""
 from __future__ import annotations
 
 import argparse
@@ -16,12 +16,12 @@ from .updater import Updater
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(
-        prog="superagent",
+        prog="moonoceans",
         description="MoonOceans Agent - a local desktop frontend for mini-code.")
     parser.add_argument("--version", action="store_true",
                         help="print the version and exit")
     parser.add_argument("--port", type=int,
-                        default=int(os.environ.get("SUPERAGENT_PORT", "0")),
+                        default=int(os.environ.get("MOONOCEANS_PORT", "0")),
                         help="local HTTP port (default: 0 = pick a free port)")
     parser.add_argument("--host", default="127.0.0.1",
                         help="bind address for the local UI server (default 127.0.0.1)")
@@ -46,8 +46,8 @@ def _run_mini_code_worker(argv):
     """Entry point for the frozen executable acting as its own Python host.
 
     A PyInstaller single-file build cannot run ``sys.executable -m
-    mini_code_cli`` because ``sys.executable`` is the frozen SuperAgent binary
-    itself.  Local sessions therefore spawn ``<superagent> --mini-code-worker
+    mini_code_cli`` because ``sys.executable`` is the frozen MoonOceans binary
+    itself.  Local sessions therefore spawn ``<moonoceans> --mini-code-worker
     ...``, which delegates to the bundled mini-code runtime in-process.
     """
     from mini_code_cli import agent_loop
@@ -94,10 +94,10 @@ def _wait_for_pid(pid):
 def _ask_broker_for_ssh_prompt(prompt):
     import json
     import socket
-    host = os.environ.get("SUPERAGENT_SSH_ASKPASS_BROKER_HOST", "")
-    port = os.environ.get("SUPERAGENT_SSH_ASKPASS_BROKER_PORT", "")
-    token = os.environ.get("SUPERAGENT_SSH_ASKPASS_BROKER_TOKEN", "")
-    host_id = os.environ.get("SUPERAGENT_SSH_ASKPASS_HOST_ID", "")
+    host = os.environ.get("MOONOCEANS_SSH_ASKPASS_BROKER_HOST", "")
+    port = os.environ.get("MOONOCEANS_SSH_ASKPASS_BROKER_PORT", "")
+    token = os.environ.get("MOONOCEANS_SSH_ASKPASS_BROKER_TOKEN", "")
+    host_id = os.environ.get("MOONOCEANS_SSH_ASKPASS_HOST_ID", "")
     if not host or not port or not token:
         return None
     try:
@@ -133,7 +133,7 @@ def _run_ssh_askpass(prompt_args=()):
         "verification", "one-time", "one time", "otp", "passcode", "code",
         "token", "duo", "challenge", "2fa", "mfa"))
     saved = ""
-    path = os.environ.get("SUPERAGENT_SSH_ASKPASS_FILE", "")
+    path = os.environ.get("MOONOCEANS_SSH_ASKPASS_FILE", "")
     if path:
         try:
             with open(path, "r", encoding="utf-8") as handle:
@@ -206,7 +206,7 @@ def main(argv=None):
             except Exception:
                 window_pid = None
         base = ([sys.executable] if getattr(sys, "frozen", False)
-                else [sys.executable, "-m", "superagent"])
+                else [sys.executable, "-m", "moonoceans"])
         common = ["--host", args.host, "--port", str(port),
                   "--token", server.token]
         if args.server_only or args.shell == "none":
@@ -227,7 +227,7 @@ def main(argv=None):
     server.updater = Updater(on_relaunch=relaunch_process)
 
     thread = threading.Thread(target=server.serve_forever,
-                              name="superagent-http", daemon=True)
+                              name="moonoceans-http", daemon=True)
     thread.start()
     stream = sys.stdout if args.server_only else sys.stderr
     stream.write(f"MoonOceans Agent {__version__} listening on {url}\n")

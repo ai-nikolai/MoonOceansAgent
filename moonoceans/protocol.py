@@ -48,9 +48,9 @@ class ProtocolConnection:
         except (OSError, ValueError) as exc:
             raise TransportError(str(exc)) from exc
         self._reader_thread = threading.Thread(
-            target=self._read_loop, name="superagent-proto-out", daemon=True)
+            target=self._read_loop, name="moonoceans-proto-out", daemon=True)
         self._stderr_thread = threading.Thread(
-            target=self._read_stderr, name="superagent-proto-err", daemon=True)
+            target=self._read_stderr, name="moonoceans-proto-err", daemon=True)
         self._reader_thread.start()
         self._stderr_thread.start()
         return self

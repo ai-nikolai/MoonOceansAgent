@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/superagent/web/favicon.svg" width="84" alt="MoonOceans Agent logo: a red moon over the night ocean with a moon river">
+  <img src="https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/moonoceans/web/favicon.svg" width="84" alt="MoonOceans Agent logo: a red moon over the night ocean with a moon river">
 </p>
 
 <h1 align="center">MoonOceans Agent</h1>
 
 <p align="center">
   <a href="https://github.com/ai-nikolai/MoonOceansAgent/actions/workflows/ci.yml"><img src="https://github.com/ai-nikolai/MoonOceansAgent/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
-  <a href="https://pypi.org/project/superagent-desktop/"><img src="https://img.shields.io/pypi/v/superagent-desktop?label=pypi&color=d95d4c" alt="PyPI version"></a>
-  <a href="https://pypi.org/project/superagent-desktop/"><img src="https://img.shields.io/pypi/pyversions/superagent-desktop" alt="Python versions"></a>
+  <a href="https://pypi.org/project/moonoceans/"><img src="https://img.shields.io/pypi/v/moonoceans?label=pypi&color=d95d4c" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/moonoceans/"><img src="https://img.shields.io/pypi/pyversions/moonoceans" alt="Python versions"></a>
   <a href="https://github.com/ai-nikolai/MoonOceansAgent/stargazers"><img src="https://img.shields.io/github/stars/ai-nikolai/MoonOceansAgent?style=flat&logo=github" alt="GitHub stars"></a>
   <a href="https://github.com/ai-nikolai/MoonOceansAgent/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ai-nikolai/MoonOceansAgent?color=d95d4c" alt="License"></a>
 </p>
@@ -32,7 +32,7 @@ fast web UI served from your own machine and shown in a native window.
 
 - **Minimal Python dependencies** — stdlib HTTP/SSE server + vanilla
   HTML/CSS/JS UI, plus a pinned `mini-code-cli` runtime installed from PyPI so
-  `pip install superagent-desktop` works without a separate mini-code install.
+  `pip install moonoceans` works without a separate mini-code install.
 - **Native window, not a browser tab** — on macOS SuperAgent compiles a tiny
   cached `WKWebView` shell with the system Swift toolchain; `pywebview` and a
   standalone Chromium `--app` window are supported as alternatives.
@@ -78,7 +78,7 @@ fast web UI served from your own machine and shown in a native window.
   updates, highlights when a newer version is available, and installs it in
   place. Pip installs use PyPI; standalone binaries and desktop apps check
   GitHub Releases, download the matching build, verify `SHA256SUMS.txt`,
-  replace the executable or `SuperAgent.app` bundle, and restart. The open
+  replace the executable or `MoonOceans.app` bundle, and restart. The open
   window reloads into the new version.
 - **Transcript polish** — user and assistant messages carry local timestamps
   and render markdown (headings, lists, tables, task lists, links, code blocks,
@@ -125,7 +125,7 @@ curl -fsSL https://nikolairozanov.com/install.sh | sh
 ```
 
 It downloads the matching single-file build from GitHub Releases into
-`~/.local/bin/superagent` and verifies it with `--version`. Options:
+`~/.local/bin/moonoceans` and verifies it with `--version`. Options:
 
 ```bash
 # install a specific release
@@ -134,7 +134,7 @@ curl -fsSL https://nikolairozanov.com/install.sh | sh -s -- --version 0.1.23
 curl -fsSL https://nikolairozanov.com/install.sh | sh -s -- --dir "$HOME/bin"
 ```
 
-Or set `SUPERAGENT_VERSION` / `SUPERAGENT_INSTALL_DIR`. On Windows (PowerShell):
+Or set `MOONOCEANS_VERSION` / `MOONOCEANS_INSTALL_DIR`. On Windows (PowerShell):
 
 ```powershell
 irm https://nikolairozanov.com/install.ps1 | iex
@@ -147,14 +147,14 @@ x86_64 and Windows x64 by `.github/workflows/release.yml`.
 Desktop app bundles (with the crescent app icon) are attached to every GitHub
 release at https://github.com/ai-nikolai/MoonOceansAgent/releases/latest:
 
-- **macOS** — `SuperAgent-<version>-macos-arm64.dmg` for Apple silicon (native) or
-  `SuperAgent-<version>-macos-universal.dmg` for Intel
-  (or the matching `.zip`); open the DMG and drag **SuperAgent.app** to
+- **macOS** — `MoonOceans-<version>-macos-arm64.dmg` for Apple silicon (native) or
+  `MoonOceans-<version>-macos-universal.dmg` for Intel
+  (or the matching `.zip`); open the DMG and drag **MoonOceans.app** to
   Applications.
-- **Linux** — `SuperAgent-<version>-linux-x86_64.tar.gz` (extract and run
+- **Linux** — `MoonOceans-<version>-linux-x86_64.tar.gz` (extract and run
   `./install-desktop.sh` to add the app menu entry + icon) or
-  `SuperAgent-<version>-linux-x86_64.deb`.
-- **Windows** — `SuperAgent-<version>-windows-x64.zip`; unzip and run
+  `MoonOceans-<version>-linux-x86_64.deb`.
+- **Windows** — `MoonOceans-<version>-windows-x64.zip`; unzip and run
   `SuperAgent.exe` (icon embedded in the executable).
 
 Every release also publishes `SHA256SUMS.txt` for verifying downloads.
@@ -162,12 +162,12 @@ Every release also publishes `SHA256SUMS.txt` for verifying downloads.
 ### Code signing / verification
 
 `scripts/package_desktop.py` uses a **Developer ID Application** identity from
-the local keychain when present (or `SUPERAGENT_SIGN_IDENTITY`) and signs the
+the local keychain when present (or `MOONOCEANS_SIGN_IDENTITY`) and signs the
 macOS app with the hardened runtime. If notarization credentials are supplied it
 also runs `notarytool`, notarizes and staples the app/DMG. Without a Developer
 ID + notarization, macOS Gatekeeper reports the app as unverified and the first
 launch needs right-click → **Open** (or
-`xattr -dr com.apple.quarantine /Applications/SuperAgent.app`).
+`xattr -dr com.apple.quarantine /Applications/MoonOceans.app`).
 
 To enable signed + notarized macOS releases in GitHub Actions, add these
 repository secrets:
@@ -185,35 +185,35 @@ Windows SmartScreen verification requires an Authenticode certificate
 
 ## Install from PyPI
 
-The PyPI distribution is named **`superagent-desktop`** (the `superagent`
+The PyPI distribution is named **`moonoceans`** (the `moonoceans`
 name on PyPI has a pending PEP 541 release request); it installs the
-`superagent` command:
+`moonoceans` command:
 
 ```bash
-pipx install superagent-desktop
+pipx install moonoceans
 # or
-pip install --user superagent-desktop
-superagent
+pip install --user moonoceans
+moonoceans
 ```
 
 ## Run from a checkout
 
 ```bash
 cd SuperAgent
-python3.12 -m superagent
+python3.12 -m moonoceans
 ```
 
 The app opens a native window with the local UI. Useful flags:
 
 ```bash
-superagent --server-only          # serve only; prints the URL with ?token=…
-superagent --port 8765            # pick a port (default: random free port)
-superagent --shell chromium       # auto | webkit | pywebview | chromium | browser | none
-superagent --version
+moonoceans --server-only          # serve only; prints the URL with ?token=…
+moonoceans --port 8765            # pick a port (default: random free port)
+moonoceans --shell chromium       # auto | webkit | pywebview | chromium | browser | none
+moonoceans --version
 ```
 
-`python -m superagent` works without installing the package. To install the
-`superagent` command itself:
+`python -m moonoceans` works without installing the package. To install the
+`moonoceans` command itself:
 
 ```bash
 pipx install .                # isolated app install (recommended)
@@ -227,8 +227,8 @@ the script in `~/Library/Python/3.12/bin` on macOS (not on `PATH` by default),
 symlink it into `~/.local/bin`:
 
 ```bash
-ln -s ~/Library/Python/3.12/bin/superagent ~/.local/bin/superagent
-superagent --version
+ln -s ~/Library/Python/3.12/bin/moonoceans ~/.local/bin/moonoceans
+moonoceans --version
 ```
 
 ## Single-file app build
@@ -240,12 +240,12 @@ mini-code runtime, and — on macOS — the prebuilt WKWebView window shell):
 python -m pip install -e ".[build]"
 python scripts/build_app.py
 python scripts/package_desktop.py   # optional desktop bundle in dist/desktop/
-./dist/superagent --version
+./dist/moonoceans --version
 ```
 
-The result is a single file: **`dist/superagent`** (`dist/superagent.exe` on
+The result is a single file: **`dist/moonoceans`** (`dist/moonoceans.exe` on
 Windows). The build script smoke-tests both `--version` and the bundled
-mini-code worker (`superagent --mini-code-worker ...`). On Linux/Windows the
+mini-code worker (`moonoceans --mini-code-worker ...`). On Linux/Windows the
 app uses `pywebview`, a standalone Chromium `--app` window, or the browser if
 available.
 
@@ -255,11 +255,11 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs
 on every push, pull request and manual dispatch:
 
 - **test** — the full suite on Python 3.10, 3.12 and 3.13, plus installing
-  the package and checking the `superagent` command;
+  the package and checking the `moonoceans` command;
 - **package** — builds the sdist + wheel and runs `twine check`;
 - **build-app** — builds the single-file executable on Linux, macOS and
-  Windows with PyInstaller and uploads each artifact (`superagent-linux`,
-  `superagent-macos`, `superagent-windows`).
+  Windows with PyInstaller and uploads each artifact (`moonoceans-linux`,
+  `moonoceans-macos`, `moonoceans-windows`).
 
 ## Using it
 
@@ -329,7 +329,7 @@ prompt backed by `SSH_ASKPASS`. How to run mini-code remotely is probed once:
 1. an installed `mini-code` executable;
 2. an importable `python -m mini_code_cli` module;
 3. an uploaded zero-dependency zipapp at
-   `~/.local/share/superagent/mini_code.pyz`.
+   `~/.local/share/moonoceans/mini_code.pyz`.
 
 Click **Install mini-code** to package your local mini-code checkout into a
 single-file zipapp and upload it with `ssh ... 'cat > …'`; mini-code has no
@@ -354,7 +354,7 @@ connection drops, the chat automatically retries and resumes the remote
 session with `--restore-session`.
 
 Environment variables for a host (e.g. `MINI_CODE_API_KEY`) live in
-`~/.config/superagent/config.json` under the host's `environment` mapping;
+`~/.config/moonoceans/config.json` under the host's `environment` mapping;
 they are exported on the remote command line / passed in the local process
 environment and are not returned by the API. By default SuperAgent also
 augments `PATH` with common tool locations (`~/.local/bin`, `~/.cargo/bin`,
@@ -365,10 +365,10 @@ Homebrew utilities.
 ## Architecture
 
 ```
-superagent/
+moonoceans/
   __main__.py    CLI: starts the local server and the native shell
-  config.py      ~/.config/superagent/config.json (hosts, providers, preferences,
-                 last session, UI preferences) + ~/.cache/superagent/sessions/
+  config.py      ~/.config/moonoceans/config.json (hosts, providers, preferences,
+                 last session, UI preferences) + ~/.cache/moonoceans/sessions/
                  (one JSON record per session SuperAgent opened)
   hosts.py       local / SSH spawn specs, SSH probe + ControlMaster options,
                  remote zero-dependency zipapp builder/uploader, session list
@@ -391,7 +391,7 @@ docs/screenshots/ real UI screenshots used in this README
 ```
 
 - The HTTP server binds `127.0.0.1` and requires a random per-launch token
-  (passed in the shell URL and sent as `X-SuperAgent-Token` / SSE `?token=`).
+  (passed in the shell URL and sent as `X-MoonOceans-Token` / SSE `?token=`).
 - One `Chat` owns one `mini-code --protocol` process. The backend keeps a
   canonical transcript so an SSE client can attach late or after a page reload.
 - Blocking interactions (`permission.request`, `choice.request`,

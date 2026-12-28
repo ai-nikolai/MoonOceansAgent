@@ -42,8 +42,8 @@ jobs:
 
       - name: Verify installation and command
         run: |
-          superagent --version
-          superagent --mini-code-worker --help | grep -- "--protocol"
+          moonoceans --version
+          moonoceans --mini-code-worker --help | grep -- "--protocol"
 
   package:
     runs-on: ubuntu-latest

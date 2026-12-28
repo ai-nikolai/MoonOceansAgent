@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build SuperAgent as a single-file executable with PyInstaller.
+"""Build MoonOceans as a single-file executable with PyInstaller.
 
 Usage:
     python -m pip install pyinstaller
     python scripts/build_app.py
 
-Output: ``dist/superagent`` (``dist/superagent.exe`` on Windows). The bundled
-executable contains the Python runtime, the SuperAgent web UI, the pinned
+Output: ``dist/moonoceans`` (``dist/moonoceans.exe`` on Windows). The bundled
+executable contains the Python runtime, the MoonOceans web UI, the pinned
 mini-code runtime, and (on macOS, when ``swiftc`` is available) the prebuilt
 WKWebView window shell, so it can be run directly without Python or pip.
 """
@@ -25,11 +25,11 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--name", default="superagent",
-                        help="output executable name (default: superagent)")
+    parser.add_argument("--name", default="moonoceans",
+                        help="output executable name (default: moonoceans)")
     parser.add_argument("--no-smoke-test", action="store_true",
                         help="skip running the built executable")
-    parser.add_argument("--target-arch", default=os.environ.get("SUPERAGENT_TARGET_ARCH", ""),
+    parser.add_argument("--target-arch", default=os.environ.get("MOONOCEANS_TARGET_ARCH", ""),
                         help="macOS only: PyInstaller --target-arch "
                              "(arm64, x86_64, universal2). universal2 needs a "
                              "universal2 CPython (python.org build)")
@@ -44,14 +44,14 @@ def main(argv=None):
         return 2
 
     sys.path.insert(0, str(ROOT))
-    from superagent import __version__, shell
+    from moonoceans import __version__, shell
 
     dist_dir = ROOT / "dist"
     build_dir = ROOT / "build" / "pyinstaller"
     spec_dir = ROOT / "build"
-    staging = Path(tempfile.mkdtemp(prefix="superagent-build-"))
+    staging = Path(tempfile.mkdtemp(prefix="moonoceans-build-"))
     add_data = [
-        (ROOT / "superagent" / "web", "superagent/web"),
+        (ROOT / "moonoceans" / "web", "moonoceans/web"),
         (ROOT / "LICENSE", "."),
     ]
     add_binary = []
@@ -59,10 +59,10 @@ def main(argv=None):
         if sys.platform == "darwin":
             native_shell = shell._macos_webkit_binary()
             if native_shell and os.path.isfile(native_shell):
-                staged_shell = staging / "SuperAgentShell"
+                staged_shell = staging / "MoonOceansShell"
                 shutil.copy2(native_shell, staged_shell)
                 os.chmod(staged_shell, 0o755)
-                add_binary.append((staged_shell, "superagent/_vendor/bin"))
+                add_binary.append((staged_shell, "moonoceans/_vendor/bin"))
             else:
                 sys.stderr.write(
                     "Warning: swiftc not available; the macOS build will fall "
@@ -83,9 +83,9 @@ def main(argv=None):
         ]
         icon = None
         if sys.platform == "darwin":
-            icon = ROOT / "superagent" / "web" / "icon.icns"
+            icon = ROOT / "moonoceans" / "web" / "icon.icns"
         elif os.name == "nt":
-            icon = ROOT / "superagent" / "web" / "icon.ico"
+            icon = ROOT / "moonoceans" / "web" / "icon.ico"
         if icon is not None and icon.is_file():
             pyinstaller_args += ["--icon", str(icon)]
         if sys.platform == "darwin" and args.target_arch:
@@ -96,7 +96,7 @@ def main(argv=None):
         for src, dest in add_binary:
             pyinstaller_args += [
                 "--add-binary", f"{src}{os.pathsep}{dest}"]
-        title = f"SuperAgent {__version__}"
+        title = f"MoonOceans {__version__}"
         print(f"Building {title} single-file app...", flush=True)
         try:
             pyinstaller.run(pyinstaller_args)
@@ -115,7 +115,7 @@ def main(argv=None):
             version = subprocess.run(
                 [str(artifact), "--version"], capture_output=True, text=True,
                 timeout=120)
-            if version.returncode != 0 or "SuperAgent" not in version.stdout:
+            if version.returncode != 0 or "MoonOceans" not in version.stdout:
                 sys.stderr.write(
                     "Smoke test failed for --version:\n"
                     f"stdout: {version.stdout}\nstderr: {version.stderr}\n")

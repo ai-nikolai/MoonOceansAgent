@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate SuperAgent's crescent app icons (PNG, ICO, ICNS) with stdlib only."""
+"""Generate MoonOceans's crescent app icons (PNG, ICO, ICNS) with stdlib only."""
 from __future__ import annotations
 
 import math
@@ -9,7 +9,7 @@ import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-WEB = ROOT / "superagent" / "web"
+WEB = ROOT / "moonoceans" / "web"
 
 
 def _clamp(value, low=0.0, high=1.0):

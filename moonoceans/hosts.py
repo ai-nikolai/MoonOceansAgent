@@ -3,7 +3,7 @@
 A host is just a recipe for spawning a bidirectional NDJSON stream to
 mini-code.  Both transports expose the same abstraction - a subprocess whose
 stdin is the command stream and whose stdout is the event stream - so the rest
-of SuperAgent is completely transport-agnostic.
+of MoonOceans is completely transport-agnostic.
 
 Remote SSH design
 -----------------
@@ -14,7 +14,7 @@ Remote SSH design
   ``--allowed-dir`` pointing at it.
 * How to invoke mini-code remotely is auto-detected once per host: an installed
   ``mini-code`` script, an importable ``mini_code_cli`` module, or the uploaded
-  zero-dependency zipapp at ``~/.local/share/superagent/mini_code.pyz``.
+  zero-dependency zipapp at ``~/.local/share/moonoceans/mini_code.pyz``.
 * Because mini-code has no runtime dependencies, installing it remotely is a
   single file upload (``install_remote_zipapp``).
 """
@@ -33,7 +33,7 @@ import threading
 
 from . import config as config_mod
 
-WORKDIR_PLACEHOLDER = "__SUPERAGENT_WORKDIR__"
+WORKDIR_PLACEHOLDER = "__MOONOCEANS_WORKDIR__"
 _MARKER_MINI_CODE = "mini-code"
 _MARKER_NONE = "NONE"
 
@@ -75,7 +75,7 @@ class HostError(RuntimeError):
     """A host configuration, connection or remote bootstrap failure."""
 
 
-# Active dynamic askpass broker (set by the local SuperAgent server).
+# Active dynamic askpass broker (set by the local MoonOceans server).
 _ASKPASS_BROKER = None
 
 
@@ -98,9 +98,9 @@ def clear_askpass_broker():
 # ---------------------------------------------------------------------------
 
 def _cache_root():
-    override = os.environ.get("SUPERAGENT_CACHE")
+    override = os.environ.get("MOONOCEANS_CACHE")
     path = override or os.path.join(os.path.expanduser("~"), ".cache",
-                                    "superagent")
+                                    "moonoceans")
     try:
         os.makedirs(path, exist_ok=True)
     except OSError:
@@ -109,7 +109,7 @@ def _cache_root():
 
 
 def _askpass_wrapper():
-    """Create/return an executable askpass helper invoking SuperAgent."""
+    """Create/return an executable askpass helper invoking MoonOceans."""
     if getattr(sys, "frozen", False):
         body = f"exec {shlex.quote(sys.executable)} --ssh-askpass \"$@\"\n"
         key = "frozen:" + sys.executable
@@ -117,7 +117,7 @@ def _askpass_wrapper():
         package_parent = os.path.dirname(
             os.path.dirname(os.path.abspath(__file__)))
         body = (f"cd {shlex.quote(package_parent)} || exit 1\n"
-                f"exec {shlex.quote(sys.executable)} -m superagent "
+                f"exec {shlex.quote(sys.executable)} -m moonoceans "
                 "--ssh-askpass \"$@\"\n")
         key = f"source:{sys.executable}:{package_parent}"
     content = "#!/bin/sh\n" + body
@@ -169,13 +169,13 @@ def _prepare_ssh_env(host):
     env["SSH_ASKPASS"] = str(wrapper)
     env["SSH_ASKPASS_REQUIRE"] = "force"
     env.setdefault("DISPLAY", ":0")
-    env["SUPERAGENT_SSH_ASKPASS_HOST_ID"] = str((host or {}).get("id") or "")
+    env["MOONOCEANS_SSH_ASKPASS_HOST_ID"] = str((host or {}).get("id") or "")
     if pass_path:
-        env["SUPERAGENT_SSH_ASKPASS_FILE"] = pass_path
+        env["MOONOCEANS_SSH_ASKPASS_FILE"] = pass_path
     if broker:
-        env["SUPERAGENT_SSH_ASKPASS_BROKER_HOST"] = broker["host"]
-        env["SUPERAGENT_SSH_ASKPASS_BROKER_PORT"] = str(broker["port"])
-        env["SUPERAGENT_SSH_ASKPASS_BROKER_TOKEN"] = broker["token"]
+        env["MOONOCEANS_SSH_ASKPASS_BROKER_HOST"] = broker["host"]
+        env["MOONOCEANS_SSH_ASKPASS_BROKER_PORT"] = str(broker["port"])
+        env["MOONOCEANS_SSH_ASKPASS_BROKER_TOKEN"] = broker["token"]
     return env, pass_path
 
 
@@ -307,7 +307,7 @@ def pick_local_python(host=None):
 def installed_mini_code_source():
     """Return the parent directory of the installed mini-code package.
 
-    SuperAgent depends on the pinned ``mini-code-cli`` distribution, so the
+    MoonOceans depends on the pinned ``mini-code-cli`` distribution, so the
     package is importable (or bundled by PyInstaller) in every install.
     """
     try:
@@ -337,7 +337,7 @@ def resolve_local_source(host=None, config=None):
     candidates.append(os.environ.get("MINI_CODE_PATH", ""))
     if config:
         candidates.append(config.get("mini_code_source", ""))
-    # Sibling checkout (development layout: .../SuperAgent + .../mini-code-cli)
+    # Sibling checkout (development layout: .../MoonOceans + .../mini-code-cli)
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     candidates.append(os.path.join(os.path.dirname(repo_root), "mini-code-cli"))
     for candidate in candidates:
@@ -345,7 +345,7 @@ def resolve_local_source(host=None, config=None):
             continue
         path = expand_local_path(candidate)
         package = os.path.join(path, "mini_code_cli")
-        # SuperAgent requires the headless protocol runtime; an older checkout
+        # MoonOceans requires the headless protocol runtime; an older checkout
         # without mini_code_cli/protocol.py must not shadow the installed one.
         if (os.path.isdir(package)
                 and os.path.isfile(os.path.join(package, "protocol.py"))):
@@ -442,7 +442,7 @@ def _ssh_control_path(host):
     digest = hashlib.sha1(
         f"{target}|{port}|{identity}".encode("utf-8")).hexdigest()[:10]
     base = "/tmp" if os.path.isdir("/tmp") else tempfile.gettempdir()
-    return os.path.join(base, f"superagent-ssh-{os.getuid()}-{digest}.sock")
+    return os.path.join(base, f"moonoceans-ssh-{os.getuid()}-{digest}.sock")
 
 
 def ssh_base_command(host):
@@ -583,7 +583,7 @@ def resolve_remote_spec(host, timeout=15, refresh=False):
         raise HostError(
             f"mini-code was not found on {host.get('ssh_target')}. "
             "Install it on the remote host or use 'Install mini-code' in "
-            "SuperAgent's Hosts panel.")
+            "MoonOceans's Hosts panel.")
     if marker == _MARKER_MINI_CODE:
         spec = {"type": "mini-code", "command": "mini-code"}
     elif marker.startswith("module:"):
@@ -1021,7 +1021,7 @@ def build_mini_code_zipapp(source_root):
             f"mini-code source package not found at {source_root} "
             "(set mini_code_source on the host or MINI_CODE_PATH)")
     import zipapp
-    with tempfile.TemporaryDirectory(prefix="superagent-zipapp-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="moonoceans-zipapp-") as tmp:
         staging = os.path.join(tmp, "app")
         os.makedirs(staging)
         shutil.copytree(

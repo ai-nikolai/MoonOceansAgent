@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build this platform's SuperAgent release locally and publish it to GitHub.
+"""Build this platform's MoonOceans release locally and publish it to GitHub.
 
 Releases are built on the machine that owns the signing identity instead of on
 a hosted runner: macOS builds are signed with the local Developer ID and can be
@@ -11,7 +11,7 @@ attached with ``--attach-ci``.
 What it does, in order:
 
 1. checks the release preconditions (clean tree, tag ``v<version>`` on HEAD,
-   ``pyproject.toml`` and ``superagent/__init__.py`` agreeing);
+   ``pyproject.toml`` and ``moonoceans/__init__.py`` agreeing);
 2. builds the single-file app (``scripts/build_app.py``);
 3. packages the desktop bundle for this platform
    (``scripts/package_desktop.py`` -- on macOS that signs with the Developer ID
@@ -73,7 +73,7 @@ def read_version():
 
 
 def read_package_version():
-    text = (ROOT / "superagent" / "__init__.py").read_text(encoding="utf-8")
+    text = (ROOT / "moonoceans" / "__init__.py").read_text(encoding="utf-8")
     match = re.search(r'__version__ = "([^"]+)"', text)
     return match.group(1) if match else ""
 
@@ -83,12 +83,12 @@ def host_platform():
     machine = platform.machine().lower()
     if system == "darwin":
         arch = "arm64" if machine in ("arm64", "aarch64") else "x86_64"
-        return "macos", arch, DIST / "superagent", f"superagent-macos-{arch}"
+        return "macos", arch, DIST / "moonoceans", f"moonoceans-macos-{arch}"
     if system == "linux":
         arch = "arm64" if machine in ("arm64", "aarch64") else "x86_64"
-        return "linux", arch, DIST / "superagent", f"superagent-linux-{arch}"
+        return "linux", arch, DIST / "moonoceans", f"moonoceans-linux-{arch}"
     if os.name == "nt":
-        return "windows", "x64", DIST / "superagent.exe", "superagent-windows-x64.exe"
+        return "windows", "x64", DIST / "moonoceans.exe", "moonoceans-windows-x64.exe"
     sys.exit(f"unsupported build platform: {system} {machine}")
 
 
@@ -97,10 +97,10 @@ def host_arches(plat, default_arch):
 
     macOS ships two: a native ``arm64`` (smaller, no Rosetta on Apple silicon)
     and a ``universal`` build that covers Intel. Select with
-    ``SUPERAGENT_ARCH="arm64 universal"`` (space or comma separated); other
+    ``MOONOCEANS_ARCH="arm64 universal"`` (space or comma separated); other
     platforms build their single host architecture.
     """
-    spec = os.environ.get("SUPERAGENT_ARCH", "").strip()
+    spec = os.environ.get("MOONOCEANS_ARCH", "").strip()
     if plat != "macos" or not spec:
         return [default_arch]
     arches = [part for part in spec.replace(",", " ").split() if part]
@@ -111,11 +111,11 @@ def python_for_arch(arch):
     """Interpreter to build this architecture with.
 
     A universal2 binary can only be produced by a universal2 CPython, so
-    SUPERAGENT_UNIVERSAL_PYTHON points at one (the python.org framework);
+    MOONOCEANS_UNIVERSAL_PYTHON points at one (the python.org framework);
     every other architecture uses the interpreter running this script.
     """
     if arch == "universal":
-        return os.environ.get("SUPERAGENT_UNIVERSAL_PYTHON") or sys.executable
+        return os.environ.get("MOONOCEANS_UNIVERSAL_PYTHON") or sys.executable
     return sys.executable
 
 
@@ -125,7 +125,7 @@ def preflight(version, dry):
     package_version = read_package_version()
     if package_version != version:
         problems.append(
-            f"superagent/__init__.py says {package_version!r} but pyproject.toml "
+            f"moonoceans/__init__.py says {package_version!r} but pyproject.toml "
             f"says {version!r} -- bump both")
     status = run(["git", "status", "--porcelain"], capture=True, dry=dry, check=False)
     if status and not dry:
@@ -209,7 +209,7 @@ def publish(version, assets, dry):
                  capture=True, dry=dry, check=False)
     if not exists and not dry:
         run(["gh", "release", "create", tag, *assets, "-R", REPO,
-             "--title", f"SuperAgent {version}", "--generate-notes", "--latest"])
+             "--title", f"MoonOceans {version}", "--generate-notes", "--latest"])
     else:
         run(["gh", "release", "upload", tag, *assets, "-R", REPO, "--clobber"],
             dry=dry)
@@ -231,7 +231,7 @@ def main(argv=None):
     version = read_version()
     plat, arch, binary, asset_name = host_platform()
     arches = host_arches(plat, arch)
-    print(f"SuperAgent {version} -> {plat}/{' + '.join(arches)}")
+    print(f"MoonOceans {version} -> {plat}/{' + '.join(arches)}")
 
     preflight(version, args.dry_run)
 
@@ -251,7 +251,7 @@ def main(argv=None):
                 # PyInstaller merges the two slices.
                 build += ["--target-arch", "universal2"]
             run(build, dry=args.dry_run)
-            name = (f"superagent-macos-{variant}" if plat == "macos"
+            name = (f"moonoceans-macos-{variant}" if plat == "macos"
                     else asset_name)
             target = DIST / name
             if args.dry_run:
@@ -270,7 +270,7 @@ def main(argv=None):
             run(package, dry=args.dry_run)
     else:
         print("skipping build and packaging (--no-build); reusing dist/")
-        staged = [DIST / (f"superagent-macos-{variant}" if plat == "macos"
+        staged = [DIST / (f"moonoceans-macos-{variant}" if plat == "macos"
                           else asset_name) for variant in arches]
 
     uploads = collect_uploads(version, staged, args.attach_ci, args.dry_run)

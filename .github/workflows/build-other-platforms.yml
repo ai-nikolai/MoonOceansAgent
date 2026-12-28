@@ -23,13 +23,13 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            asset: superagent-linux-x86_64
-            binary: dist/superagent
+            asset: moonoceans-linux-x86_64
+            binary: dist/moonoceans
             platform: linux
             arch: x86_64
           - os: windows-latest
-            asset: superagent-windows-x64.exe
-            binary: dist/superagent.exe
+            asset: moonoceans-windows-x64.exe
+            binary: dist/moonoceans.exe
             platform: windows
             # --arch feeds the macOS bundle name only; x86_64 is the accepted
             # spelling (the Windows assets are named ...-windows-x64.zip).

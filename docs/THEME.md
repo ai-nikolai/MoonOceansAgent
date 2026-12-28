@@ -1,7 +1,7 @@
 # MoonOceans themes
 
 MoonOceans Agent has three themes, all defined as CSS custom properties in
-[`superagent/web/styles.css`](../superagent/web/styles.css):
+[`moonoceans/web/styles.css`](../moonoceans/web/styles.css):
 
 - **Solar Light** (`:root`) — warm paper surfaces, deep teal accent.
 - **Solar Night** (`@media (prefers-color-scheme: dark)` and
@@ -14,7 +14,7 @@ MoonOceans Agent has three themes, all defined as CSS custom properties in
 ## The logo
 
 The mark is a **red moon over the night ocean with a moon river** below it:
-`superagent/web/favicon.svg` is the vector, `scripts/generate_icons.py` draws
+`moonoceans/web/favicon.svg` is the vector, `scripts/generate_icons.py` draws
 the PNG/ICO/ICNS pixel by pixel, and the sidebar brand mark is a 24×24 cut of
 the same picture.
 
@@ -49,7 +49,7 @@ crescent logo (favicon, sidebar brand, About panel, app icon) inherits it via
 
 ## The native window chrome
 
-The macOS `WKWebView` shell (`superagent/shell.py`) paints its title bar with
+The macOS `WKWebView` shell (`moonoceans/shell.py`) paints its title bar with
 `--bg` so the window chrome matches the page instead of showing the system grey:
 
 - the window is created with `titlebarAppearsTransparent = true` and a Solar

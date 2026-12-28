@@ -1,7 +1,7 @@
-"""Stdlib HTTP/SSE server for the SuperAgent web UI.
+"""Stdlib HTTP/SSE server for the MoonOceans web UI.
 
 All API endpoints require a per-launch bearer token (passed as ``?token=`` by
-the native shell or ``X-SuperAgent-Token`` by the frontend).  The server binds
+the native shell or ``X-MoonOceans-Token`` by the frontend).  The server binds
 loopback only by default.
 """
 from __future__ import annotations
@@ -32,7 +32,7 @@ class RequestError(Exception):
         self.message = message
 
 
-class SuperAgentServer(ThreadingHTTPServer):
+class MoonOceansServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
@@ -80,7 +80,9 @@ class Handler(BaseHTTPRequestHandler):
     # -- helpers -----------------------------------------------------------
 
     def _authorised(self, query):
-        supplied = (self.headers.get("X-SuperAgent-Token")
+        supplied = (self.headers.get("X-MoonOceans-Token")
+                    # Pre-rename pages/webviews still send the old header.
+                    or self.headers.get("X-SuperAgent-Token")
                     or (query.get("token") or [""])[0])
         return bool(supplied) and secrets.compare_digest(
             str(supplied), str(self.server.token))
@@ -445,5 +447,5 @@ class Handler(BaseHTTPRequestHandler):
 
 def start_server(manager, host="127.0.0.1", port=0, token=None,
                  web_dir=None, updater=None):
-    return SuperAgentServer(manager, host=host, port=port, token=token,
+    return MoonOceansServer(manager, host=host, port=port, token=token,
                             web_dir=web_dir, updater=updater)

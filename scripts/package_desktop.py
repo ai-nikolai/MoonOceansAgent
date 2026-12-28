@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Package the built SuperAgent binary as a desktop app bundle.
+"""Package the built MoonOceans binary as a desktop app bundle.
 
 Usage (after ``python scripts/build_app.py``):
     python scripts/package_desktop.py
 
 Outputs go to ``dist/desktop/``:
 
-* macOS: ``SuperAgent-{version}-macos-{arch}.zip`` / ``.dmg`` containing ``SuperAgent.app``
+* macOS: ``MoonOceans-{version}-macos-{arch}.zip`` / ``.dmg`` containing ``MoonOceans.app``
   with ``icon.icns`` and a proper ``Info.plist``.
-* Linux: ``SuperAgent-{version}-linux-{arch}.tar.gz`` (binary + ``.desktop`` entry +
+* Linux: ``MoonOceans-{version}-linux-{arch}.tar.gz`` (binary + ``.desktop`` entry +
   PNG icon + ``install-desktop.sh``) and, when available, a ``.deb`` package.
-* Windows: ``SuperAgent-{version}-windows-x64.zip`` with ``SuperAgent.exe`` (icon
-  embedded by PyInstaller) plus ``SuperAgent.ico``.
+* Windows: ``MoonOceans-{version}-windows-x64.zip`` with ``MoonOceans.exe`` (icon
+  embedded by PyInstaller) plus ``MoonOceans.ico``.
 """
 from __future__ import annotations
 
@@ -29,15 +29,15 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-WEB = ROOT / "superagent" / "web"
+WEB = ROOT / "moonoceans" / "web"
 DEFAULT_OUT = ROOT / "dist" / "desktop"
-APP_ID = "io.github.ai-nikolai.superagent"
+APP_ID = "io.github.ai-nikolai.moonoceans"
 
 
 def _version():
     sys.path.insert(0, str(ROOT))
     try:
-        from superagent import __version__
+        from moonoceans import __version__
         return __version__
     except Exception:
         import re
@@ -82,7 +82,7 @@ def _tar_directory(source_dir, archive_root, out_path):
 
 
 def _find_signing_identity(explicit=None):
-    candidate = explicit or os.environ.get("SUPERAGENT_SIGN_IDENTITY") or \
+    candidate = explicit or os.environ.get("MOONOCEANS_SIGN_IDENTITY") or \
         os.environ.get("CODESIGN_IDENTITY")
     if candidate:
         return candidate
@@ -100,23 +100,23 @@ def _find_signing_identity(explicit=None):
 
 
 def _notarization_args():
-    key_path = (os.environ.get("SUPERAGENT_NOTARY_KEY_PATH")
+    key_path = (os.environ.get("MOONOCEANS_NOTARY_KEY_PATH")
                 or os.environ.get("APP_STORE_CONNECT_API_KEY_PATH"))
-    key_id = (os.environ.get("SUPERAGENT_NOTARY_KEY_ID")
+    key_id = (os.environ.get("MOONOCEANS_NOTARY_KEY_ID")
               or os.environ.get("APP_STORE_CONNECT_KEY_ID"))
-    issuer = (os.environ.get("SUPERAGENT_NOTARY_ISSUER_ID")
+    issuer = (os.environ.get("MOONOCEANS_NOTARY_ISSUER_ID")
               or os.environ.get("APP_STORE_CONNECT_ISSUER_ID"))
     if key_path and key_id and issuer and os.path.isfile(key_path):
         return ["--key", key_path, "--key-id", key_id, "--issuer", issuer]
-    apple_id = os.environ.get("APPLE_ID") or os.environ.get("SUPERAGENT_NOTARY_APPLE_ID")
+    apple_id = os.environ.get("APPLE_ID") or os.environ.get("MOONOCEANS_NOTARY_APPLE_ID")
     password = (os.environ.get("APPLE_APP_PASSWORD")
                 or os.environ.get("APPLE_ID_PASSWORD")
-                or os.environ.get("SUPERAGENT_NOTARY_PASSWORD"))
-    team_id = os.environ.get("APPLE_TEAM_ID") or os.environ.get("SUPERAGENT_NOTARY_TEAM_ID")
+                or os.environ.get("MOONOCEANS_NOTARY_PASSWORD"))
+    team_id = os.environ.get("APPLE_TEAM_ID") or os.environ.get("MOONOCEANS_NOTARY_TEAM_ID")
     if apple_id and password and team_id:
         return ["--apple-id", apple_id, "--password", password,
                 "--team-id", team_id]
-    profile = os.environ.get("SUPERAGENT_NOTARY_PROFILE")
+    profile = os.environ.get("MOONOCEANS_NOTARY_PROFILE")
     if profile:
         return ["--keychain-profile", profile]
     return None
@@ -169,7 +169,7 @@ def _info_plist(version):
         "CFBundleName": "MoonOceans Agent",
         "CFBundleDisplayName": "MoonOceans Agent",
         "CFBundleIdentifier": APP_ID,
-        "CFBundleExecutable": "SuperAgent",
+        "CFBundleExecutable": "MoonOceans",
         "CFBundleIconFile": "icon.icns",
         "CFBundlePackageType": "APPL",
         "CFBundleSignature": "????",
@@ -185,15 +185,15 @@ def package_macos(binary, out_dir, version, make_dmg=True,
                   sign_identity=None, notarize=True, arch=None):
     arch = arch or _cpu_arch()
     outputs = []
-    staging = Path(tempfile.mkdtemp(prefix="superagent-macos-"))
+    staging = Path(tempfile.mkdtemp(prefix="moonoceans-macos-"))
     try:
-        app = staging / "SuperAgent.app"
+        app = staging / "MoonOceans.app"
         contents = app / "Contents"
         macos = contents / "MacOS"
         resources = contents / "Resources"
         macos.mkdir(parents=True)
         resources.mkdir(parents=True)
-        _copy_executable(binary, macos / "SuperAgent")
+        _copy_executable(binary, macos / "MoonOceans")
         shutil.copy2(WEB / "icon.icns", resources / "icon.icns")
         shutil.copy2(WEB / "icon.png", resources / "icon.png")
         with open(contents / "Info.plist", "wb") as handle:
@@ -222,9 +222,9 @@ def package_macos(binary, out_dir, version, make_dmg=True,
                 raise RuntimeError(
                     "codesign verification failed:\n"
                     + (verify.stderr or verify.stdout))
-            print(f"Signed SuperAgent.app with: {identity}")
+            print(f"Signed MoonOceans.app with: {identity}")
             if notary_args:
-                notary_zip = staging / "SuperAgent-notarize.zip"
+                notary_zip = staging / "MoonOceans-notarize.zip"
                 subprocess.run(
                     ["ditto", "-c", "-k", "--keepParent", str(app),
                      str(notary_zip)], check=True)
@@ -232,7 +232,7 @@ def package_macos(binary, out_dir, version, make_dmg=True,
                 subprocess.run(
                     ["xcrun", "stapler", "staple", str(app)],
                     capture_output=True, text=True, check=False)
-                print("Notarized and stapled SuperAgent.app")
+                print("Notarized and stapled MoonOceans.app")
             else:
                 print("No notarization credentials configured; "
                       "the app is Developer ID signed but not notarized.")
@@ -246,22 +246,22 @@ def package_macos(binary, out_dir, version, make_dmg=True,
                     "Warning: notarization skipped without a Developer ID "
                     "signing identity.\n")
 
-        zip_path = out_dir / f"SuperAgent-{version}-macos-{arch}.zip"
-        _zip_directory(app, "SuperAgent.app", zip_path)
+        zip_path = out_dir / f"MoonOceans-{version}-macos-{arch}.zip"
+        _zip_directory(app, "MoonOceans.app", zip_path)
         outputs.append(zip_path)
 
         if make_dmg and sys.platform == "darwin" and shutil.which("hdiutil"):
             dmg_src = staging / "dmg"
             dmg_src.mkdir()
-            shutil.copytree(app, dmg_src / "SuperAgent.app",
+            shutil.copytree(app, dmg_src / "MoonOceans.app",
                             symlinks=True)
             try:
                 os.symlink("/Applications", dmg_src / "Applications")
             except OSError:
                 pass
-            dmg_path = out_dir / f"SuperAgent-{version}-macos-{arch}.dmg"
+            dmg_path = out_dir / f"MoonOceans-{version}-macos-{arch}.dmg"
             result = subprocess.run(
-                ["hdiutil", "create", "-volname", f"SuperAgent {version}",
+                ["hdiutil", "create", "-volname", f"MoonOceans {version}",
                  "-srcfolder", str(dmg_src), "-ov", "-format", "UDZO",
                  str(dmg_path)],
                 capture_output=True, text=True)
@@ -283,17 +283,17 @@ def package_macos(binary, out_dir, version, make_dmg=True,
     return outputs
 
 
-def _desktop_entry(superagent_path="superagent"):
+def _desktop_entry(moonoceans_path="moonoceans"):
     return "\n".join([
         "[Desktop Entry]",
         "Type=Application",
-        "Name=SuperAgent",
+        "Name=MoonOceans",
         "Comment=Local-first desktop shell for mini-code",
-        f"Exec={superagent_path}",
-        "Icon=superagent",
+        f"Exec={moonoceans_path}",
+        "Icon=moonoceans",
         "Terminal=false",
         "Categories=Development;",
-        "StartupWMClass=SuperAgent",
+        "StartupWMClass=MoonOceans",
         "",
     ])
 
@@ -305,39 +305,39 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 PREFIX="${PREFIX:-$HOME/.local}"
 mkdir -p "$PREFIX/bin" "$PREFIX/share/applications" \
   "$PREFIX/share/icons/hicolor/256x256/apps"
-install -m 755 "$HERE/superagent" "$PREFIX/bin/superagent"
-install -m 644 "$HERE/superagent.png" \
-  "$PREFIX/share/icons/hicolor/256x256/apps/superagent.png"
-sed "s|^Exec=.*|Exec=$PREFIX/bin/superagent|" \
-  "$HERE/superagent.desktop" > "$PREFIX/share/applications/superagent.desktop"
+install -m 755 "$HERE/moonoceans" "$PREFIX/bin/moonoceans"
+install -m 644 "$HERE/moonoceans.png" \
+  "$PREFIX/share/icons/hicolor/256x256/apps/moonoceans.png"
+sed "s|^Exec=.*|Exec=$PREFIX/bin/moonoceans|" \
+  "$HERE/moonoceans.desktop" > "$PREFIX/share/applications/moonoceans.desktop"
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "$PREFIX/share/applications" >/dev/null 2>&1 || true
 fi
-echo "SuperAgent installed in $PREFIX. Run 'superagent' or open SuperAgent from your app menu."
+echo "MoonOceans installed in $PREFIX. Run 'moonoceans' or open MoonOceans from your app menu."
 """
 
 
 def package_linux(binary, out_dir, version):
     arch = _cpu_arch()
     outputs = []
-    staging = Path(tempfile.mkdtemp(prefix="superagent-linux-"))
+    staging = Path(tempfile.mkdtemp(prefix="moonoceans-linux-"))
     try:
-        bundle = staging / "SuperAgent"
+        bundle = staging / "MoonOceans"
         bundle.mkdir()
-        _copy_executable(binary, bundle / "superagent")
-        shutil.copy2(WEB / "icon.png", bundle / "superagent.png")
-        (bundle / "superagent.desktop").write_text(
-            _desktop_entry("superagent"), encoding="utf-8")
+        _copy_executable(binary, bundle / "moonoceans")
+        shutil.copy2(WEB / "icon.png", bundle / "moonoceans.png")
+        (bundle / "moonoceans.desktop").write_text(
+            _desktop_entry("moonoceans"), encoding="utf-8")
         install_script = bundle / "install-desktop.sh"
         install_script.write_text(_linux_install_script(), encoding="utf-8")
         install_script.chmod(0o755)
         (bundle / "README.txt").write_text(
-            "SuperAgent desktop app\n\n"
-            "Run ./superagent directly, or run ./install-desktop.sh to add\n"
-            "SuperAgent to your applications menu with its icon.\n",
+            "MoonOceans desktop app\n\n"
+            "Run ./moonoceans directly, or run ./install-desktop.sh to add\n"
+            "MoonOceans to your applications menu with its icon.\n",
             encoding="utf-8")
-        tar_path = out_dir / f"SuperAgent-{version}-linux-{arch}.tar.gz"
-        _tar_directory(bundle, "SuperAgent", tar_path)
+        tar_path = out_dir / f"MoonOceans-{version}-linux-{arch}.tar.gz"
+        _tar_directory(bundle, "MoonOceans", tar_path)
         outputs.append(tar_path)
 
         if shutil.which("dpkg-deb"):
@@ -348,29 +348,29 @@ def package_linux(binary, out_dir, version):
                 parents=True)
             (deb_root / "usr" / "share" / "icons" / "hicolor" / "256x256"
              / "apps").mkdir(parents=True)
-            _copy_executable(binary, deb_root / "usr" / "bin" / "superagent")
+            _copy_executable(binary, deb_root / "usr" / "bin" / "moonoceans")
             (deb_root / "usr" / "share" / "applications"
-             / "superagent.desktop").write_text(
-                _desktop_entry("/usr/bin/superagent"), encoding="utf-8")
+             / "moonoceans.desktop").write_text(
+                _desktop_entry("/usr/bin/moonoceans"), encoding="utf-8")
             shutil.copy2(
                 WEB / "icon.png",
                 deb_root / "usr" / "share" / "icons" / "hicolor" / "256x256"
-                / "apps" / "superagent.png")
+                / "apps" / "moonoceans.png")
             deb_arch = "arm64" if arch == "arm64" else "amd64"
             (deb_root / "DEBIAN" / "control").write_text("\n".join([
-                "Package: superagent",
+                "Package: moonoceans",
                 f"Version: {version}",
                 "Section: utils",
                 "Priority: optional",
                 f"Architecture: {deb_arch}",
                 "Depends: libc6",
                 "Maintainer: Nikolai Rozanov <nikolai.rozanov@gmail.com>",
-                "Description: SuperAgent - local-first desktop app for mini-code",
+                "Description: MoonOceans - local-first desktop app for mini-code",
                 " Native desktop shell for mini-code with local and SSH hosts,",
                 " streaming chat, per-session settings and model providers.",
                 "",
             ]), encoding="utf-8")
-            deb_path = out_dir / f"SuperAgent-{version}-linux-{arch}.deb"
+            deb_path = out_dir / f"MoonOceans-{version}-linux-{arch}.deb"
             result = subprocess.run(
                 ["dpkg-deb", "--build", "--root-owner-group",
                  str(deb_root), str(deb_path)],
@@ -387,21 +387,21 @@ def package_linux(binary, out_dir, version):
 
 def package_windows(binary, out_dir, version):
     outputs = []
-    staging = Path(tempfile.mkdtemp(prefix="superagent-windows-"))
+    staging = Path(tempfile.mkdtemp(prefix="moonoceans-windows-"))
     try:
-        bundle = staging / "SuperAgent"
+        bundle = staging / "MoonOceans"
         bundle.mkdir()
-        shutil.copy2(binary, bundle / "SuperAgent.exe")
-        shutil.copy2(WEB / "icon.ico", bundle / "SuperAgent.ico")
+        shutil.copy2(binary, bundle / "MoonOceans.exe")
+        shutil.copy2(WEB / "icon.ico", bundle / "MoonOceans.ico")
         (bundle / "README.txt").write_text(
-            "SuperAgent desktop app\r\n\r\n"
-            "Run SuperAgent.exe to start SuperAgent. No Python install is\r\n"
+            "MoonOceans desktop app\r\n\r\n"
+            "Run MoonOceans.exe to start MoonOceans. No Python install is\r\n"
             "required; the app icon is embedded in the executable.\r\n\r\n"
             "Single-command install alternatives:\r\n"
             "  irm https://nikolairozanov.com/install.ps1 | iex\r\n",
             encoding="utf-8")
-        zip_path = out_dir / f"SuperAgent-{version}-windows-x64.zip"
-        _zip_directory(bundle, "SuperAgent", zip_path)
+        zip_path = out_dir / f"MoonOceans-{version}-windows-x64.zip"
+        _zip_directory(bundle, "MoonOceans", zip_path)
         outputs.append(zip_path)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
@@ -447,8 +447,8 @@ def main(argv=None):
             return 2
 
     binary = Path(args.binary or (
-        ROOT / "dist" / ("superagent.exe" if os.name == "nt"
-                         else "superagent")))
+        ROOT / "dist" / ("moonoceans.exe" if os.name == "nt"
+                         else "moonoceans")))
     if not binary.is_file():
         sys.stderr.write(
             f"Binary not found: {binary}\n"

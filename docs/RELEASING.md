@@ -5,11 +5,11 @@ SuperAgent ships two things that have to stay in step:
 | Package | Where it lives | Published by |
 | --- | --- | --- |
 | [`mini-code-cli`](https://github.com/ai-nikolai/mini-code-cli) | the agent itself | its own `Release` workflow (GitHub) + a manual PyPI upload |
-| `superagent-desktop` | this repository (the app) | `scripts/release.py` run locally (GitHub release) + a manual PyPI upload |
+| `moonoceans` | this repository (the app) | `scripts/release.py` run locally (GitHub release) + a manual PyPI upload |
 
-`superagent-desktop` pins an **exact** mini-code version
+`moonoceans` pins an **exact** mini-code version
 (`dependencies = ["mini-code-cli==X.Y.Z.W"]` in `pyproject.toml`). That pin is
-what SuperAgent's CI installs, and it is what `pip install superagent-desktop`
+what SuperAgent's CI installs, and it is what `pip install moonoceans`
 will resolve. Two consequences:
 
 - **Release mini-code first.** SuperAgent's CI downloads the pinned wheel from
@@ -17,7 +17,7 @@ will resolve. Two consequences:
   retried 30× with a 10 s sleep, PyPI as a fallback). A pin that has not been
   released yet makes every SuperAgent job fail.
 - **On PyPI the order matters too.** Upload the mini-code release before the
-  SuperAgent release that pins it, or `pip install superagent-desktop` resolves
+  SuperAgent release that pins it, or `pip install moonoceans` resolves
   to a dependency that does not exist.
 
 ---
@@ -54,7 +54,7 @@ GitHub release with the artifacts attached. It **does not** publish to PyPI
 cd SuperAgent
 $EDITOR pyproject.toml            # version = "0.1.42"
 #                                 dependencies = ["mini-code-cli==0.3.13.0"]
-$EDITOR superagent/__init__.py    # __version__ = "0.1.42"   <-- also this one!
+$EDITOR moonoceans/__init__.py    # __version__ = "0.1.42"   <-- also this one!
 
 python3 -m unittest discover -s tests        # needs the pinned mini-code importable
 git commit -am "release: 0.1.42"             # with the pin bump
@@ -63,10 +63,10 @@ git tag -a v0.1.42 -m "release 0.1.42" && git push origin v0.1.42
 ```
 
 **Bump both version strings.** `pyproject.toml` names the release; the printed
-`superagent --version` reads `superagent/__init__.py:__version__`. 0.1.41 shipped
+`moonoceans --version` reads `moonoceans/__init__.py:__version__`. 0.1.41 shipped
 binaries that reported 0.1.40 because only the first was bumped. The release
 workflow now fails when the tag, `pyproject.toml` and `__version__` disagree,
-and `tests/test_superagent.py::VersionTest` catches it locally.
+and `tests/test_moonoceans.py::VersionTest` catches it locally.
 
 ## 3. Build and publish the release locally
 
@@ -82,7 +82,7 @@ python3 scripts/release.py --dry-run  # print the plan, upload nothing
 ```
 
 `scripts/release.py` refuses to run unless the tree is clean, the tag
-`v<version>` is on `HEAD`, and `pyproject.toml` and `superagent/__init__.py`
+`v<version>` is on `HEAD`, and `pyproject.toml` and `moonoceans/__init__.py`
 agree. It then:
 
 1. builds the single-file app (`scripts/build_app.py`);
@@ -112,17 +112,17 @@ Artifacts built anywhere else can be dropped into `dist/other/` by hand; the
 script uploads whatever is there.
 
 Bundles carry the version and platform in their file name
-(`SuperAgent-<version>-macos-arm64.dmg`); the single-file binaries keep a stable
+(`MoonOceans-<version>-macos-arm64.dmg`); the single-file binaries keep a stable
 name because `install.sh` resolves them from `releases/latest`. The website's
 download links name the version explicitly, so update them (and the version it
 displays) on every release:
 
 | Platform | Asset |
 | --- | --- |
-| macOS arm64 | `SuperAgent-<version>-macos-arm64.dmg` (+ `.zip`) |
-| macOS universal | `SuperAgent-<version>-macos-universal.dmg` (+ `.zip`) |
-| Linux x86_64 | `SuperAgent-<version>-linux-x86_64.tar.gz` (+ `.deb`) |
-| Windows x64 | `SuperAgent-<version>-windows-x64.zip` |
+| macOS arm64 | `MoonOceans-<version>-macos-arm64.dmg` (+ `.zip`) |
+| macOS universal | `MoonOceans-<version>-macos-universal.dmg` (+ `.zip`) |
+| Linux x86_64 | `MoonOceans-<version>-linux-x86_64.tar.gz` (+ `.deb`) |
+| Windows x64 | `MoonOceans-<version>-windows-x64.zip` |
 
 ### macOS: native arm64 + universal
 
@@ -130,16 +130,16 @@ Each release ships **two** macOS builds:
 
 | Build | Assets | For |
 | --- | --- | --- |
-| native arm64 | `superagent-macos-arm64`, `SuperAgent-<v>-macos-arm64.dmg|.zip` | Apple silicon (smaller, no translation) |
-| universal2 | `superagent-macos-universal`, `SuperAgent-<v>-macos-universal.dmg|.zip` | Intel, and any Apple silicon fallback |
+| native arm64 | `moonoceans-macos-arm64`, `MoonOceans-<v>-macos-arm64.dmg|.zip` | Apple silicon (smaller, no translation) |
+| universal2 | `moonoceans-macos-universal`, `MoonOceans-<v>-macos-universal.dmg|.zip` | Intel, and any Apple silicon fallback |
 
 `install.sh` picks the native arm64 build on Apple silicon and the universal
 build on Intel (each falls back to the other). Build both in one run:
 
 ```bash
-SUPERAGENT_ARCH="arm64 universal" \
-SUPERAGENT_UNIVERSAL_PYTHON=/tmp/uvenv/bin/python \
-SUPERAGENT_NOTARY_PROFILE=superagent-notary \
+MOONOCEANS_ARCH="arm64 universal" \
+MOONOCEANS_UNIVERSAL_PYTHON=/tmp/uvenv/bin/python \
+MOONOCEANS_NOTARY_PROFILE=superagent-notary \
   python3 scripts/release.py --attach-ci
 ```
 
@@ -163,7 +163,7 @@ without `DYLD_*` variables, which PyInstaller strips from its isolated
 subprocess anyway.
 
 Without a universal2 interpreter, an **Intel-only** build needs an x86_64
-CPython (Rosetta) and is named `superagent-macos-x86_64`; an arm64 Mac cannot
+CPython (Rosetta) and is named `moonoceans-macos-x86_64`; an arm64 Mac cannot
 produce that from Homebrew Python.
 
 ## 4. Publish to PyPI
@@ -179,7 +179,7 @@ TWINE_USERNAME="__token__" TWINE_PASSWORD="$PYPI_API_KEY" \
   python3 -m twine upload dist/*
 ```
 
-**Upload order: `mini-code-cli` first, then `superagent-desktop`.**
+**Upload order: `mini-code-cli` first, then `moonoceans`.**
 
 To make it automatic, use [trusted publishing](https://docs.pypi.org/trusted-publishers/)
 (no token in secrets):
@@ -241,7 +241,7 @@ is credentials.
 | `MACOS_KEYCHAIN_PASSWORD` | any password for the temporary build keychain |
 | `APPLE_ID`, `APPLE_APP_PASSWORD`, `APPLE_TEAM_ID` | `notarytool` with an app-specific password |
 | *or* `APP_STORE_CONNECT_API_KEY` (the `.p8` body), `..._KEY_ID`, `..._ISSUER_ID` | `notarytool` with an API key (preferred in CI) |
-| `SUPERAGENT_SIGN_IDENTITY` | optional explicit identity instead of keychain auto-discovery |
+| `MOONOCEANS_SIGN_IDENTITY` | optional explicit identity instead of keychain auto-discovery |
 
 **Current state (local releases):** the Developer ID Application identity lives
 in the login keychain and an App Store Connect API key is stored there as the
@@ -249,8 +249,8 @@ in the login keychain and an App Store Connect API key is stored there as the
 on the normal local build:
 
 ```bash
-SUPERAGENT_NOTARY_PROFILE=superagent-notary \
-  python3 scripts/package_desktop.py --binary dist/superagent \
+MOONOCEANS_NOTARY_PROFILE=superagent-notary \
+  python3 scripts/package_desktop.py --binary dist/moonoceans \
   --version X.Y.Z --platform macos --arch arm64 --sign-binary
 ```
 
@@ -263,9 +263,9 @@ Developer ID signed but not notarized."* — Gatekeeper then reports
 The equivalent environment variables, if a keychain profile is not wanted:
 
 - `APP_STORE_CONNECT_API_KEY_PATH` (+ `..._KEY_ID`, `..._ISSUER_ID`) — the `.p8`
-  on disk; or `SUPERAGENT_NOTARY_KEY_PATH` / `_KEY_ID` / `_ISSUER_ID`
+  on disk; or `MOONOCEANS_NOTARY_KEY_PATH` / `_KEY_ID` / `_ISSUER_ID`
 - `APPLE_ID`, `APPLE_APP_PASSWORD`, `APPLE_TEAM_ID` — an app-specific password
-- `SUPERAGENT_NOTARY_PROFILE` — a `notarytool` keychain profile (what is used here)
+- `MOONOCEANS_NOTARY_PROFILE` — a `notarytool` keychain profile (what is used here)
 
 **CI signing is not configured and no longer needed** — releases are built
 locally, and a hosted runner has no certificate. If that ever changes, the
@@ -277,11 +277,11 @@ key (`APP_STORE_CONNECT_API_KEY` = the `.p8` contents, `..._KEY_ID`,
 Verify a published DMG locally:
 
 ```bash
-codesign -dv --verbose=4 /Applications/SuperAgent.app        # Authority: Developer ID Application: ...
-codesign --verify --deep --strict --verbose=2 /Applications/SuperAgent.app
-spctl -a -vvv -t install /Applications/SuperAgent.app        # source=Notarized Developer ID
-xcrun stapler validate /Applications/SuperAgent.app
-spctl -a -vvv -t open --context context:primary-signature SuperAgent-<version>-macos-arm64.dmg
+codesign -dv --verbose=4 /Applications/MoonOceans.app        # Authority: Developer ID Application: ...
+codesign --verify --deep --strict --verbose=2 /Applications/MoonOceans.app
+spctl -a -vvv -t install /Applications/MoonOceans.app        # source=Notarized Developer ID
+xcrun stapler validate /Applications/MoonOceans.app
+spctl -a -vvv -t open --context context:primary-signature MoonOceans-<version>-macos-arm64.dmg
 ```
 
 Notes that bite:
@@ -309,18 +309,18 @@ Notes that bite:
 gh release view v0.1.42 -R ai-nikolai/MoonOceansAgent          # assets + SHA256SUMS.txt
 gh run list -R ai-nikolai/MoonOceansAgent --limit 5            # CI (tests) green on the tag
 curl -fsSL https://nikolairozanov.com/install.sh | sh -s -- --version 0.1.42
-superagent --version                                      # 0.1.42
-cd /tmp && unzip -q ~/Downloads/SuperAgent-<version>-macos-universal.zip
-spctl -a -vvv -t exec SuperAgent.app                      # source=Notarized Developer ID
-xcrun stapler validate SuperAgent.app                     # "The validate action worked!"
+moonoceans --version                                      # 0.1.42
+cd /tmp && unzip -q ~/Downloads/MoonOceans-<version>-macos-universal.zip
+spctl -a -vvv -t exec MoonOceans.app                      # source=Notarized Developer ID
+xcrun stapler validate MoonOceans.app                     # "The validate action worked!"
 ```
 
 - [ ] `mini-code-cli` release exists and has the wheel attached
 - [ ] SuperAgent release has DMG/ZIP/tar.gz + `SHA256SUMS.txt`, marked *latest*
-- [ ] tag matches `pyproject.toml` **and** `superagent/__init__.py` `__version__`
-- [ ] `superagent --version` reports the new version (not the previous one)
+- [ ] tag matches `pyproject.toml` **and** `moonoceans/__init__.py` `__version__`
+- [ ] `moonoceans --version` reports the new version (not the previous one)
 - [ ] macOS artifacts report `source=Notarized Developer ID` (built with
-      `SUPERAGENT_NOTARY_PROFILE=superagent-notary`)
+      `MOONOCEANS_NOTARY_PROFILE=superagent-notary`)
 - [ ] PyPI uploaded (mini-code first) if this release is meant to be on PyPI
 - [ ] website `install.sh` / `install.ps1` in sync
-- [ ] `pip install -U superagent-desktop` (or the installer) reports the new version
+- [ ] `pip install -U moonoceans` (or the installer) reports the new version

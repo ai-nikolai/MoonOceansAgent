@@ -1,7 +1,7 @@
 """Dynamic SSH askpass broker.
 
 When ssh needs a password, key passphrase, or an interactive challenge (OTP,
-2FA), SuperAgent's ``SSH_ASKPASS`` helper connects to this tiny loopback broker.
+2FA), MoonOceans's ``SSH_ASKPASS`` helper connects to this tiny loopback broker.
 The broker exposes a pending prompt to the web UI and waits for the user's
 answer via ``/api/ssh/respond``. No password is ever written to disk unless the
 user chooses to remember it for that host.

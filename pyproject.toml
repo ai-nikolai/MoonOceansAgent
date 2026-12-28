@@ -1,7 +1,7 @@
 [project]
-name = "superagent-desktop"
+name = "moonoceans"
 version = "0.2.0"
-description = "SuperAgent - a minimal local desktop app for mini-code (local and SSH hosts)"
+description = "MoonOceans - a minimal local desktop app for mini-code (local and SSH hosts)"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -35,14 +35,14 @@ native = ["pywebview>=5"]
 build = ["pyinstaller>=6"]
 
 [project.scripts]
-superagent = "superagent.__main__:main"
+moonoceans = "moonoceans.__main__:main"
 
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["superagent"]
+packages = ["moonoceans"]
 
 [tool.setuptools.package-data]
-superagent = ["web/*"]
+moonoceans = ["web/*"]

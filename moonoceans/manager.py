@@ -1,6 +1,6 @@
 """Chat/session management on top of the mini-code NDJSON protocol.
 
-A :class:`Chat` is one SuperAgent conversation backed by one long-lived
+A :class:`Chat` is one MoonOceans conversation backed by one long-lived
 ``mini-code --protocol`` process (local or over SSH).  The chat keeps a
 canonical transcript and state snapshot so SSE clients can attach, disconnect
 and reconnect without losing anything.  If the transport dies unexpectedly
@@ -427,7 +427,7 @@ class Chat:
         )
         thread = threading.Thread(
             target=self._reconnect_loop, args=(generation,),
-            name=f"superagent-reconnect-{self.id[:6]}", daemon=True)
+            name=f"moonoceans-reconnect-{self.id[:6]}", daemon=True)
         thread.start()
 
     def _reconnect_loop(self, generation):
@@ -524,7 +524,7 @@ class Chat:
                 self.transport.get("detail") or "")
         threading.Thread(
             target=self._reconnect_loop, args=(generation,),
-            name=f"superagent-reconnect-{self.id[:6]}", daemon=True).start()
+            name=f"moonoceans-reconnect-{self.id[:6]}", daemon=True).start()
 
     def close(self):
         with self.lock:
@@ -984,7 +984,7 @@ class Chat:
 
 
 class Manager:
-    """Owns config, hosts and live chats for one SuperAgent server process."""
+    """Owns config, hosts and live chats for one MoonOceans server process."""
 
     def __init__(self, config=None):
         self._lock = threading.RLock()
@@ -1015,7 +1015,7 @@ class Manager:
         """Persist a session record under the cache dir and mark it as last.
 
         mini-code owns the transcript (``~/.cache/mini/sessions``); this is
-        SuperAgent's own note of the session so a new install - a fresh webview
+        MoonOceans's own note of the session so a new install - a fresh webview
         with empty localStorage - or a restarted server can put the user back
         into the session they were in, with the options it was opened with.
         """

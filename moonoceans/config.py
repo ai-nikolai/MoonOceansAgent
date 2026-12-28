@@ -1,7 +1,7 @@
-"""Configuration and on-disk state for SuperAgent.
+"""Configuration and on-disk state for MoonOceans.
 
-Everything lives in one JSON file (``~/.config/superagent/config.json`` unless
-``SUPERAGENT_HOME`` overrides the directory):
+Everything lives in one JSON file (``~/.config/moonoceans/config.json`` unless
+``MOONOCEANS_HOME`` overrides the directory):
 
 * ``hosts`` - local and SSH machines that can run ``mini-code --protocol``;
 * UI / workflow preferences.
@@ -14,18 +14,46 @@ from __future__ import annotations
 import copy
 import json
 import os
+import shutil
 import tempfile
 
 APP_NAME = "MoonOceans Agent"
 CONFIG_VERSION = 1
-DEFAULT_REMOTE_ZIPAPP = ".local/share/superagent/mini_code.pyz"
+DEFAULT_REMOTE_ZIPAPP = ".local/share/moonoceans/mini_code.pyz"
+
+
+#: Directory names used before the MoonOceans rename. A first run copies them
+#: once so hosts, providers and session records survive the rebrand.
+_LEGACY_CONFIG_DIRNAME = "superagent"
+_LEGACY_CACHE_DIRNAME = "superagent"
+
+
+def _migrate_once(new_dir, legacy_dir):
+    """Copy ``legacy_dir`` to ``new_dir`` the first time only (best effort)."""
+    try:
+        if os.path.isdir(new_dir) or not os.path.isdir(legacy_dir):
+            return
+        shutil.copytree(legacy_dir, new_dir, symlinks=True)
+    except OSError:
+        pass
+
+
+def _home_env(*names):
+    for name in names:
+        value = os.environ.get(name)
+        if value:
+            return os.path.abspath(os.path.expanduser(value))
+    return ""
 
 
 def config_dir():
-    override = os.environ.get("SUPERAGENT_HOME")
+    override = _home_env("MOONOCEANS_HOME", "SUPERAGENT_HOME")
     if override:
-        return os.path.abspath(os.path.expanduser(override))
-    return os.path.join(os.path.expanduser("~"), ".config", "superagent")
+        return override
+    home = os.path.join(os.path.expanduser("~"), ".config")
+    target = os.path.join(home, "moonoceans")
+    _migrate_once(target, os.path.join(home, _LEGACY_CONFIG_DIRNAME))
+    return target
 
 
 def config_path():
@@ -33,17 +61,20 @@ def config_path():
 
 
 def cache_dir():
-    """Where SuperAgent keeps restorable session records.
+    """Where MoonOceans keeps restorable session records.
 
     Not the same thing as mini-code's session cache (``~/.cache/mini/sessions``,
-    which owns the transcript): this is SuperAgent's own note of which sessions
+    which owns the transcript): this is MoonOceans's own note of which sessions
     it opened, with what options, so a new install - a fresh webview with empty
     localStorage, or a restarted server - can put the user back where they were.
     """
-    override = os.environ.get("SUPERAGENT_CACHE")
+    override = _home_env("MOONOCEANS_CACHE", "SUPERAGENT_CACHE")
     if override:
-        return os.path.abspath(os.path.expanduser(override))
-    return os.path.join(os.path.expanduser("~"), ".cache", "superagent")
+        return override
+    root = os.path.join(os.path.expanduser("~"), ".cache")
+    target = os.path.join(root, "moonoceans")
+    _migrate_once(target, os.path.join(root, _LEGACY_CACHE_DIRNAME))
+    return target
 
 
 def sessions_cache_dir():

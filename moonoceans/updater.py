@@ -1,4 +1,4 @@
-"""Check for and install SuperAgent updates from the UI."""
+"""Check for and install MoonOceans updates from the UI."""
 from __future__ import annotations
 
 import hashlib
@@ -21,12 +21,12 @@ import zipfile
 
 from . import __version__
 
-PYPI_JSON_URL = "https://pypi.org/pypi/superagent-desktop/json"
-PYPI_PROJECT_URL = "https://pypi.org/project/superagent-desktop/"
+PYPI_JSON_URL = "https://pypi.org/pypi/moonoceans/json"
+PYPI_PROJECT_URL = "https://pypi.org/project/moonoceans/"
 GITHUB_RELEASES_URL = ("https://api.github.com/repos/ai-nikolai/MoonOceansAgent/"
                        "releases/latest")
 GITHUB_RELEASES_PAGE = "https://github.com/ai-nikolai/MoonOceansAgent/releases"
-PACKAGE_NAME = "superagent-desktop"
+PACKAGE_NAME = "moonoceans"
 
 
 class UpdaterError(RuntimeError):
@@ -145,11 +145,11 @@ def _frozen_asset_candidates(platform_name, arch, app_bundle, version=""):
     """Release asset names to look for, best match first.
 
     The macOS bundles carry the version and, since 0.1.45, a universal build
-    (``SuperAgent-<version>-macos-universal.zip``), so no single constant name
+    (``MoonOceans-<version>-macos-universal.zip``), so no single constant name
     can be right for every release: the candidates cover the current scheme and
     the older per-architecture and unversioned names. The single-file binaries
-    kept a stable name (``superagent-macos-universal`` since 0.1.45,
-    ``superagent-macos-<arch>`` before).
+    kept a stable name (``moonoceans-macos-universal`` since 0.1.45,
+    ``moonoceans-macos-<arch>`` before).
     """
     version = str(version or "").strip().lstrip("vV")
     if platform_name == "macos":
@@ -159,23 +159,23 @@ def _frozen_asset_candidates(platform_name, arch, app_bundle, version=""):
         if app_bundle:
             candidates = []
             if version:
-                versioned = [f"SuperAgent-{version}-macos-{arch}.zip",
-                             f"SuperAgent-{version}-macos-universal.zip"]
+                versioned = [f"MoonOceans-{version}-macos-{arch}.zip",
+                             f"MoonOceans-{version}-macos-universal.zip"]
                 candidates += versioned if native_first else list(reversed(versioned))
-            candidates.append(f"SuperAgent-macos-{arch}.zip")  # <= 0.1.42
+            candidates.append(f"MoonOceans-macos-{arch}.zip")  # <= 0.1.42
             return candidates
-        binaries = [f"superagent-macos-{arch}", "superagent-macos-universal"]
+        binaries = [f"moonoceans-macos-{arch}", "moonoceans-macos-universal"]
         return binaries if native_first else list(reversed(binaries))
     if platform_name == "linux":
-        return [f"superagent-linux-{arch}"]
+        return [f"moonoceans-linux-{arch}"]
     if platform_name == "windows":
-        return ["superagent-windows-x64.exe"]
+        return ["moonoceans-windows-x64.exe"]
     raise UpdaterError(f"Self-update is not supported on {platform_name}.")
 
 
 def _open_url(url, timeout=15, headers=None):
     request = urllib.request.Request(
-        url, headers={"User-Agent": "SuperAgent", **(headers or {})})
+        url, headers={"User-Agent": "MoonOceans", **(headers or {})})
     context = (_ssl_context()
                if str(url).lower().startswith("https://") else None)
     return urllib.request.urlopen(request, timeout=timeout, context=context)
@@ -210,9 +210,9 @@ def _extract_macos_app(archive_path, destination):
                          if part and part not in (".",)]
                 if not parts or any(part == ".." for part in parts):
                     raise UpdaterError("Update archive contains an unsafe path.")
-                if parts[0] != "SuperAgent.app":
+                if parts[0] != "MoonOceans.app":
                     raise UpdaterError(
-                        "Update archive does not contain SuperAgent.app.")
+                        "Update archive does not contain MoonOceans.app.")
                 mode = (info.external_attr >> 16) & 0o170000
                 if stat.S_ISLNK(mode):
                     raise UpdaterError(
@@ -229,10 +229,10 @@ def _extract_macos_app(archive_path, destination):
                     os.chmod(target, permissions)
     except zipfile.BadZipFile as exc:
         raise UpdaterError(f"Update archive is unreadable: {exc}") from exc
-    source_app = os.path.join(destination, "SuperAgent.app")
-    binary = os.path.join(source_app, "Contents", "MacOS", "SuperAgent")
+    source_app = os.path.join(destination, "MoonOceans.app")
+    binary = os.path.join(source_app, "Contents", "MacOS", "MoonOceans")
     if not os.path.isfile(binary):
-        raise UpdaterError("Update archive is missing SuperAgent.app/Contents/MacOS/SuperAgent.")
+        raise UpdaterError("Update archive is missing MoonOceans.app/Contents/MacOS/MoonOceans.")
     if not os.access(binary, os.X_OK):
         os.chmod(binary, 0o755)
     return source_app
@@ -248,7 +248,7 @@ def _install_macos_app_bundle(archive_path, app_bundle, temp_dir):
     if not os.access(parent, os.W_OK):
         raise UpdaterError(
             f"Cannot update {app_bundle}: no write permission to {parent}. "
-            "Move SuperAgent.app to your Applications folder and try again.")
+            "Move MoonOceans.app to your Applications folder and try again.")
     suffix = f".update-{os.getpid()}"
     staging = os.path.join(parent, f".{os.path.basename(app_bundle)}{suffix}")
     backup = os.path.join(parent, f".{os.path.basename(app_bundle)}.old-{os.getpid()}")
@@ -257,7 +257,7 @@ def _install_macos_app_bundle(archive_path, app_bundle, temp_dir):
             shutil.rmtree(path, ignore_errors=True)
     try:
         shutil.copytree(source_app, staging, symlinks=True)
-        os.chmod(os.path.join(staging, "Contents", "MacOS", "SuperAgent"),
+        os.chmod(os.path.join(staging, "Contents", "MacOS", "MoonOceans"),
                  0o755)
         os.rename(app_bundle, backup)
         try:
@@ -281,7 +281,7 @@ def _replace_executable(download_path, executable_path):
     if not os.access(parent, os.W_OK):
         raise UpdaterError(
             f"Cannot update {target}: no write permission to {parent}. "
-            "Reinstall SuperAgent to a writable location and try again.")
+            "Reinstall MoonOceans to a writable location and try again.")
     staging = os.path.join(
         parent, f".{os.path.basename(target)}.update-{os.getpid()}")
     try:
@@ -298,7 +298,7 @@ def _replace_executable(download_path, executable_path):
 
 
 class Updater:
-    """PyPI-backed self-updater for the pip-installed SuperAgent.
+    """PyPI-backed self-updater for the pip-installed MoonOceans.
 
     ``on_relaunch`` is called shortly after a successful install; the process
     entry point supplies a callback that re-executes the app on the same port
@@ -349,7 +349,7 @@ class Updater:
             "update_available": False,
             "can_update": True,
             "frozen": self.frozen,
-            "install_method": ("PyPI (superagent-desktop)"),
+            "install_method": ("PyPI (moonoceans)"),
             "project_url": PYPI_PROJECT_URL,
             "error": None,
         }
@@ -378,7 +378,7 @@ class Updater:
                     # any macOS app-bundle zip of this release will do.
                     asset = next(
                         (item for item in assets
-                         if str(item.get("name") or "").startswith("SuperAgent")
+                         if str(item.get("name") or "").startswith("MoonOceans")
                          and "macos" in str(item.get("name") or "").lower()
                          and str(item.get("name") or "").endswith(".zip")), None)
                 asset_name = str(asset.get("name")) if asset else candidates[0]
@@ -481,7 +481,7 @@ class Updater:
                     "updated": False,
                     "current_version": self.current_version,
                     "latest_version": info.get("latest_version"),
-                    "message": "SuperAgent is already up to date.",
+                    "message": "MoonOceans is already up to date.",
                 }
             command = self.pip_command()
             completed = self._run_pip(command)
@@ -526,7 +526,7 @@ class Updater:
                 "updated": False,
                 "current_version": self.current_version,
                 "latest_version": info.get("latest_version"),
-                "message": "SuperAgent is already up to date.",
+                "message": "MoonOceans is already up to date.",
             }
         asset_name = info.get("asset_name") or ""
         asset_url = info.get("asset_url") or ""
@@ -537,9 +537,9 @@ class Updater:
         if (self.platform_name == "macos" and self.app_bundle
                 and "/AppTranslocation/" in self.app_bundle):
             raise UpdaterError(
-                "SuperAgent is running from macOS App Translocation. "
-                "Move SuperAgent.app to Applications and try again.")
-        temp_dir = tempfile.mkdtemp(prefix="superagent-update-")
+                "MoonOceans is running from macOS App Translocation. "
+                "Move MoonOceans.app to Applications and try again.")
+        temp_dir = tempfile.mkdtemp(prefix="moonoceans-update-")
         try:
             download_path = os.path.join(temp_dir, asset_name)
             self._download(asset_url, download_path)
@@ -612,7 +612,7 @@ class Updater:
             raise UpdaterError(
                 f"Could not stage update in {parent}: {exc}") from exc
         script = os.path.join(
-            tempfile.gettempdir(), f"superagent-update-{os.getpid()}.cmd")
+            tempfile.gettempdir(), f"moonoceans-update-{os.getpid()}.cmd")
         content = "\r\n".join([
             "@echo off",
             "setlocal",

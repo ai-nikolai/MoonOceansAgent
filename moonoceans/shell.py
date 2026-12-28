@@ -1,4 +1,4 @@
-"""Thin native desktop shell around SuperAgent's local web UI.
+"""Thin native desktop shell around MoonOceans's local web UI.
 
 The UI is a normal local HTTP/SSE app so the shell is completely replaceable:
 
@@ -184,10 +184,10 @@ app.run()
 
 
 def _cache_dir():
-    override = os.environ.get("SUPERAGENT_CACHE")
+    override = os.environ.get("MOONOCEANS_CACHE")
     if override:
         return os.path.abspath(os.path.expanduser(override))
-    return os.path.join(os.path.expanduser("~"), ".cache", "superagent")
+    return os.path.join(os.path.expanduser("~"), ".cache", "moonoceans")
 
 
 def _swiftc():
@@ -210,7 +210,7 @@ _ACTIVE_WINDOW_PID = None
 
 
 def active_window_pid():
-    """PID of the native window subprocess, if SuperAgent owns one."""
+    """PID of the native window subprocess, if MoonOceans owns one."""
     return _ACTIVE_WINDOW_PID
 
 
@@ -218,7 +218,7 @@ def _icon_file(name):
     roots = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")]
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
-        roots.append(os.path.join(meipass, "superagent", "web"))
+        roots.append(os.path.join(meipass, "moonoceans", "web"))
     for root in roots:
         candidate = os.path.join(root, name)
         if os.path.isfile(candidate):
@@ -235,11 +235,11 @@ def _bundled_shell_binary():
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
         roots.extend([
-            os.path.join(meipass, "superagent", "_vendor", "bin"),
+            os.path.join(meipass, "moonoceans", "_vendor", "bin"),
             os.path.join(meipass, "_vendor", "bin"),
         ])
     for root in roots:
-        candidate = os.path.join(root, "SuperAgentShell")
+        candidate = os.path.join(root, "MoonOceansShell")
         if os.path.isfile(candidate):
             if not os.access(candidate, os.X_OK):
                 try:
@@ -261,10 +261,10 @@ def _macos_webkit_binary():
     digest = hashlib.sha1(SWIFT_SOURCE.encode("utf-8")).hexdigest()[:10]
     cache = _cache_dir()
     os.makedirs(cache, exist_ok=True)
-    binary = os.path.join(cache, f"SuperAgentShell-{digest}")
+    binary = os.path.join(cache, f"MoonOceansShell-{digest}")
     if os.path.isfile(binary) and os.access(binary, os.X_OK):
         return binary
-    source = os.path.join(cache, f"SuperAgentShell-{digest}.swift")
+    source = os.path.join(cache, f"MoonOceansShell-{digest}.swift")
     try:
         with open(source, "w", encoding="utf-8") as handle:
             handle.write(SWIFT_SOURCE)
@@ -349,7 +349,7 @@ def _launch_chromium_app(url):
 
 def launch_window(url, mode=None):
     """Open *url* in a native window; returns a process exit code."""
-    mode = (mode or os.environ.get("SUPERAGENT_SHELL") or "auto").lower()
+    mode = (mode or os.environ.get("MOONOCEANS_SHELL") or "auto").lower()
     if mode == "none":
         return None
     if mode in ("auto", "webkit") and sys.platform == "darwin":
