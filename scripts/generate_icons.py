@@ -43,8 +43,9 @@ def _pixel(x, y):
         t = _clamp(y / horizon)
         color = _mix((0.031, 0.086, 0.145), (0.086, 0.208, 0.318), t)
         mx, my, mr = 0.5, 0.34, 0.165
-        # a crescent: the disc minus an offset cut-out circle (up and to the right)
-        ox, oy, orad = mx + 0.075, my - 0.055, 0.145
+        # a waxing crescent: the disc minus a cut-out circle up and to the left,
+        # which leaves the lit limb on the right (the side that grows)
+        ox, oy, orad = mx - 0.075, my - 0.055, 0.145
         d = math.hypot(x - mx, y - my)
         cut = math.hypot(x - ox, y - oy) <= orad
         if d <= mr and not cut:

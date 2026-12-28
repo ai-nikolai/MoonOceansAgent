@@ -19,7 +19,7 @@
     </linearGradient>
     <mask id="crescent" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
       <circle cx="32" cy="22" r="10.5" fill="#fff"/>
-      <circle cx="37.6" cy="17.9" r="9.2" fill="#000"/>
+      <circle cx="26.4" cy="17.9" r="9.2" fill="#000"/>
     </mask>
     <clipPath id="frame"><rect width="64" height="64" rx="14"/></clipPath>
   </defs>

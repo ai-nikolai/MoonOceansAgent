@@ -13,7 +13,8 @@ MoonOceans Agent has three themes, all defined as CSS custom properties in
 
 ## The logo
 
-The mark is a **red crescent moon over the night ocean with a moon river** below it:
+The mark is a **waxing red crescent moon over the night ocean with a moon river**
+below it — the lit limb is on the right, the horns face left:
 `moonoceans/web/favicon.svg` is the vector, `scripts/generate_icons.py` draws
 the PNG/ICO/ICNS pixel by pixel, and the sidebar brand mark is a 24×24 cut of
 the same picture.
