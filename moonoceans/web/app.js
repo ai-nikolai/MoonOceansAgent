@@ -376,7 +376,7 @@ const THEMES = [
   { id: "auto", name: "System", icon: "◐", desc: "Follow the operating system appearance." },
   { id: "light", name: "Light", icon: "☀", desc: "Warm paper surfaces with deep teal accents." },
   { id: "dark", name: "Solar Night", icon: "☾", desc: "Dark red solar theme with ember accents." },
-  { id: "moonoceans", name: "MoonOceans", icon: "≈", desc: "Night ocean blues with a red moon and a moon river." },
+  { id: "moonoceans", name: "MoonOceans", icon: "≈", desc: "Night ocean blues with a red crescent moon and a moon river." },
 ];
 
 function themeOption(id) {

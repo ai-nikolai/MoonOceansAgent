@@ -34,7 +34,7 @@ def _inside_rounded_rect(x, y, radius):
 
 
 def _pixel(x, y):
-    """MoonOceans: a red moon over the night ocean, with a moon river below it."""
+    """MoonOceans: a red crescent over the night ocean, with a moon river below it."""
     if not _inside_rounded_rect(x, y, 0.22):
         return None
     horizon = 0.60
@@ -43,12 +43,15 @@ def _pixel(x, y):
         t = _clamp(y / horizon)
         color = _mix((0.031, 0.086, 0.145), (0.086, 0.208, 0.318), t)
         mx, my, mr = 0.5, 0.34, 0.165
+        # a crescent: the disc minus an offset cut-out circle (up and to the right)
+        ox, oy, orad = mx + 0.075, my - 0.055, 0.145
         d = math.hypot(x - mx, y - my)
-        if d <= mr:
-            # the red moon: warm at the top-left, deep red towards the base
+        cut = math.hypot(x - ox, y - oy) <= orad
+        if d <= mr and not cut:
+            # the red crescent: warm at the top-left, deep red towards the base
             moon_t = _clamp((x * 0.45 + (y - (my - mr)) / (2 * mr) * 0.55))
             color = _mix((1.0, 0.478, 0.333), (0.702, 0.216, 0.165), moon_t)
-        elif d <= mr * 1.5:
+        elif d <= mr * 1.5 and not cut:
             glow = 1.0 - (d - mr) / (mr * 0.5)
             color = _mix(color, (0.86, 0.35, 0.24), 0.32 * _clamp(glow))
         return color

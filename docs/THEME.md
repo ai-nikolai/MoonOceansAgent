@@ -7,13 +7,13 @@ MoonOceans Agent has three themes, all defined as CSS custom properties in
 - **Solar Night** (`@media (prefers-color-scheme: dark)` and
   `[data-theme="dark"]`) — dark red-brown surfaces, ember accent.
 - **MoonOceans** (`[data-theme="moonoceans"]`) — night-ocean blues with the
-  red moon as accent and the moon river as the info/link colour.
+  red crescent moon as accent and the moon river as the info/link colour.
 
 `System` (the default, `data-theme` unset) follows the operating system.
 
 ## The logo
 
-The mark is a **red moon over the night ocean with a moon river** below it:
+The mark is a **red crescent moon over the night ocean with a moon river** below it:
 `moonoceans/web/favicon.svg` is the vector, `scripts/generate_icons.py` draws
 the PNG/ICO/ICNS pixel by pixel, and the sidebar brand mark is a 24×24 cut of
 the same picture.
@@ -43,7 +43,7 @@ the same picture.
 | `--info` | `#175cd3` | `#e6b37a` | `#7fc9e8` | informational notes |
 
 The accent carries the theme's name: **teal** by day, **ember** by night,
-**red moon** over the **night ocean** in MoonOceans. The
+**red crescent moon** over the **night ocean** in MoonOceans. The
 crescent logo (favicon, sidebar brand, About panel, app icon) inherits it via
 `currentColor`.
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/moonoceans/web/favicon.svg" width="84" alt="MoonOceans Agent logo: a red moon over the night ocean with a moon river">
+  <img src="https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/moonoceans/web/favicon.svg" width="84" alt="MoonOceans Agent logo: a red crescent moon over the night ocean with a moon river">
 </p>
 
 <h1 align="center">MoonOceans Agent</h1>
