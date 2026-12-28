@@ -33,6 +33,27 @@ def _inside_rounded_rect(x, y, radius):
     return True
 
 
+def _crescent_sdf(x, y, cx, cy, radius, thickness=0.085, tilt_deg=22.0):
+    """Signed distance to a crescent (negative inside): the circle of ``radius``
+    at ``(cx, cy)`` minus a cut circle that passes through the circle's own top
+    and bottom in a frame tilted by ``tilt_deg``.
+
+    ``thickness`` slides the cut circle: smaller leaves a thinner limb with
+    sharper horns. No point of the circle survives beyond the horns, so the
+    shape has no flared foot at any tilt.
+    """
+    if radius <= 0.0:
+        return 1.0
+    offset = max(thickness, 1e-4)
+    orad = math.hypot(offset, radius)
+    tilt = math.radians(tilt_deg)
+    ct, st = math.cos(tilt), math.sin(tilt)
+    rx, ry = x - cx, y - cy
+    qx, qy = rx * ct + ry * st, -rx * st + ry * ct
+    return max(math.hypot(qx, qy) - radius,
+               orad - math.hypot(qx + offset, qy))
+
+
 def _pixel(x, y):
     """MoonOceans: a red crescent over the night ocean, with a moon river below it."""
     if not _inside_rounded_rect(x, y, 0.22):
@@ -43,33 +64,20 @@ def _pixel(x, y):
         t = _clamp(y / horizon)
         color = _mix((0.031, 0.086, 0.145), (0.086, 0.208, 0.318), t)
         mx, my, mr = 0.5, 0.34, 0.175
-        # A waxing crescent, built in a frame tilted by ``tilt``: the disc minus a
-        # cut circle that passes exactly through the disc's own top and bottom.
-        # That is what makes the horns taper to points; sliding an axis-aligned
-        # cut circle sideways instead leaves one end flaring into a foot.
-        offset = 0.105
-        tilt = math.radians(22.0)
-        orad = math.hypot(offset, mr)
-        rx, ry = x - mx, y - my
-        ct, st = math.cos(tilt), math.sin(tilt)
-        qx, qy = rx * ct + ry * st, -rx * st + ry * ct
-        d = math.hypot(qx, qy)
-        sdf = max(d - mr, orad - math.hypot(qx + offset, qy))
-        if sdf <= 0.0:
+        thickness, tilt = 0.085, 22.0
+        # The crescent primitive gives a signed distance; its level sets are nested
+        # crescents, so the moon and the halo are two of them and can never leave a
+        # gap between each other (two separately-placed crescents do: the outer one
+        # is eccentric and its limb sits further out than the inner one's).
+        moon = _crescent_sdf(x, y, mx, my, mr, thickness, tilt)
+        if moon <= 0.0:
             # the red crescent: warm at the top, deep red towards the base
             moon_t = _clamp((x * 0.45 + (y - (my - mr)) / (2 * mr) * 0.55))
             return _mix((1.0, 0.478, 0.333), (0.702, 0.216, 0.165), moon_t)
-        # glow: a soft bloom whose strength falls with the distance to the
-        # crescent, tapers away at the horn tips (so they never look lengthened)
-        # and is weaker on the hollow side than on the lit one
-        glow = 0.070
-        if sdf < glow:
-            falloff = 1.0 - sdf / glow
-            taper = min(1.0, math.hypot(qx, qy - mr) / 0.11,
-                        math.hypot(qx, qy + mr) / 0.11)
-            side = 1.0 if d > mr else 0.55
-            return _mix(color, (0.95, 0.45, 0.30),
-                        0.42 * falloff * falloff * taper * taper * side)
+        halo_band = 0.040
+        if moon < halo_band:
+            falloff = 1.0 - moon / halo_band     # 1 at the limb, 0 at the rim
+            return _mix(color, (0.95, 0.45, 0.30), 0.30 * falloff * falloff)
         return color
 
     # night ocean: lighter at the horizon, near-black in the depths
