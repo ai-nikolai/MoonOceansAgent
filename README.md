@@ -18,9 +18,9 @@ fast web UI served from your own machine and shown in a native window.
 
 ## Screenshots
 
-| Chat — solar night theme | Chat — light theme |
-| --- | --- |
-| ![Chat in the solar night theme](https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/docs/screenshots/chat-dark.jpg) | ![Chat in the light theme](https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/docs/screenshots/chat-light.jpg) |
+| Chat — MoonOceans theme | Chat — solar night theme | Chat — light theme |
+| --- | --- | --- |
+| ![Chat in the MoonOceans theme: night-ocean blues with the red crescent moon](https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/docs/screenshots/chat-moonoceans.jpg) | ![Chat in the solar night theme](https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/docs/screenshots/chat-dark.jpg) | ![Chat in the light theme](https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/docs/screenshots/chat-light.jpg) |
 
 | Context drawer | New session |
 | --- | --- |
