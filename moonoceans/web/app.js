@@ -322,6 +322,7 @@ const store = {
   openTools: new Set(),
   collapsedHosts: savedCollapsedHosts(),
   pendingDraft: null,
+  drafts: {},
   pendingCommand: null,
   showHome: true,
   refreshTimer: null,
@@ -827,6 +828,44 @@ function renderComposer() {
   }
   status.textContent = text;
   autoGrowInput();
+}
+
+// An unsent message belongs to the session it was typed in: switching sessions
+// must not carry the draft along (or wipe the one you were writing). Drafts are
+// kept per session (host + mini session id) and mirrored into localStorage so a
+// reload keeps them too.
+function draftKey(chat) {
+  if (!chat) return "";
+  return `${chat.host_id || ""}:${chat.mini_session_id || chat.id || ""}`;
+}
+
+function loadDrafts() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem("sa.drafts") || "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch { return {}; }
+}
+
+function persistDrafts() {
+  try { localStorage.setItem("sa.drafts", JSON.stringify(store.drafts)); } catch { /* ignore */ }
+}
+
+function saveDraft(chat = store.chat) {
+  const key = draftKey(chat);
+  if (!key) return;
+  const text = els["composer-input"] ? els["composer-input"].value : "";
+  if (text) store.drafts[key] = text;
+  else delete store.drafts[key];
+  persistDrafts();
+}
+
+function restoreDraft(chat) {
+  const input = els["composer-input"];
+  if (!input) return;
+  const key = draftKey(chat);
+  input.value = (key && store.drafts[key]) || "";
+  autoGrowInput();
+  renderComposer();
 }
 
 function autoGrowInput() {
@@ -2938,6 +2977,7 @@ function goHome() {
 // ---------------------------------------------------------------------------
 
 function detachChat() {
+  saveDraft();
   if (store.eventSource) {
     try { store.eventSource.close(); } catch { /* ignore */ }
     store.eventSource = null;
@@ -2957,6 +2997,7 @@ function detachChat() {
 }
 
 function applySnapshot(snapshot) {
+  saveDraft();                       // the outgoing session keeps its text
   store.chatId = snapshot.id;
   store.chat = snapshot;
   store.showHome = false;
@@ -2972,6 +3013,7 @@ function applySnapshot(snapshot) {
     loadSessions();
   }
   renderAll({ scroll: true });
+  restoreDraft(snapshot);            // and the new one brings its own
 }
 
 async function attachSnapshot(snapshot) {
@@ -3482,6 +3524,7 @@ async function submitComposer() {
   if (!store.chat.connected) { toast("Not connected to mini-code", "error"); return; }
   input.value = "";
   autoGrowInput();
+  saveDraft();                       // the session's draft is now empty
   renderComposer();
   const ok = await sendPromptText(text);
   if (!ok) {
@@ -4077,7 +4120,7 @@ function bindEvents() {
       respondPending("input", card);
     }
   });
-  els["composer-input"].addEventListener("input", () => { renderComposer(); });
+  els["composer-input"].addEventListener("input", () => { saveDraft(); renderComposer(); });
   els["composer-input"].addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
@@ -4177,6 +4220,7 @@ function adoptStoredPreferences() {
 
 async function boot() {
   cacheEls();
+  store.drafts = loadDrafts();
   applyTheme();
   bindEvents();
   syncSidebarUi();

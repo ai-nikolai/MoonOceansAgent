@@ -1738,6 +1738,13 @@ class Manager:
                         live = existing
                         break
             if live is not None:
+                # Re-attaching is "being in" that session: without this a reload
+                # would restore whatever session was last *started*, not the one
+                # the user just switched to.
+                try:
+                    self.remember_session(live)
+                except Exception:
+                    pass
                 return live.snapshot()
         provider_id = str(payload.get("provider_id") or "").strip() or None
         if not provider_id and resume:
