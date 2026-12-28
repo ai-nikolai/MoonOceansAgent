@@ -153,14 +153,19 @@ def _frozen_asset_candidates(platform_name, arch, app_bundle, version=""):
     """
     version = str(version or "").strip().lstrip("vV")
     if platform_name == "macos":
+        # Prefer this machine's own build: Apple silicon has a native arm64
+        # binary (smaller, no translation), Intel only exists as universal.
+        native_first = arch == "arm64"
         if app_bundle:
             candidates = []
             if version:
-                candidates.append(f"SuperAgent-{version}-macos-universal.zip")
-                candidates.append(f"SuperAgent-{version}-macos-{arch}.zip")
+                versioned = [f"SuperAgent-{version}-macos-{arch}.zip",
+                             f"SuperAgent-{version}-macos-universal.zip"]
+                candidates += versioned if native_first else list(reversed(versioned))
             candidates.append(f"SuperAgent-macos-{arch}.zip")  # <= 0.1.42
             return candidates
-        return ["superagent-macos-universal", f"superagent-macos-{arch}"]
+        binaries = [f"superagent-macos-{arch}", "superagent-macos-universal"]
+        return binaries if native_first else list(reversed(binaries))
     if platform_name == "linux":
         return [f"superagent-linux-{arch}"]
     if platform_name == "windows":
