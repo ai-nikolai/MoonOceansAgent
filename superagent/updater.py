@@ -23,9 +23,9 @@ from . import __version__
 
 PYPI_JSON_URL = "https://pypi.org/pypi/superagent-desktop/json"
 PYPI_PROJECT_URL = "https://pypi.org/project/superagent-desktop/"
-GITHUB_RELEASES_URL = ("https://api.github.com/repos/ai-nikolai/SuperAgent/"
+GITHUB_RELEASES_URL = ("https://api.github.com/repos/ai-nikolai/MoonOceansAgent/"
                        "releases/latest")
-GITHUB_RELEASES_PAGE = "https://github.com/ai-nikolai/SuperAgent/releases"
+GITHUB_RELEASES_PAGE = "https://github.com/ai-nikolai/MoonOceansAgent/releases"
 PACKAGE_NAME = "superagent-desktop"
 
 

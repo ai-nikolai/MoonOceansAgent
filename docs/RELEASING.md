@@ -98,7 +98,7 @@ Linux and Windows binaries come from the on-demand
 tag:
 
 ```bash
-gh workflow run build-other-platforms.yml -R ai-nikolai/SuperAgent
+gh workflow run build-other-platforms.yml -R ai-nikolai/MoonOceansAgent
 python3 scripts/release.py --attach-ci     # download those artifacts and attach them
 ```
 
@@ -306,8 +306,8 @@ Notes that bite:
 ## 7. Post-release checklist
 
 ```bash
-gh release view v0.1.42 -R ai-nikolai/SuperAgent          # assets + SHA256SUMS.txt
-gh run list -R ai-nikolai/SuperAgent --limit 5            # CI (tests) green on the tag
+gh release view v0.1.42 -R ai-nikolai/MoonOceansAgent          # assets + SHA256SUMS.txt
+gh run list -R ai-nikolai/MoonOceansAgent --limit 5            # CI (tests) green on the tag
 curl -fsSL https://nikolairozanov.com/install.sh | sh -s -- --version 0.1.42
 superagent --version                                      # 0.1.42
 cd /tmp && unzip -q ~/Downloads/SuperAgent-<version>-macos-universal.zip

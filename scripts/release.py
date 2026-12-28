@@ -49,7 +49,7 @@ DIST = ROOT / "dist"
 DESKTOP = DIST / "desktop"
 OTHER_WORKFLOW = "build-other-platforms.yml"
 
-REPO = "ai-nikolai/SuperAgent"
+REPO = "ai-nikolai/MoonOceansAgent"
 
 
 def run(command, *, check=True, capture=False, dry=False):

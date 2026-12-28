@@ -24,8 +24,8 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/ai-nikolai/SuperAgent"
-Repository = "https://github.com/ai-nikolai/SuperAgent"
+Homepage = "https://github.com/ai-nikolai/MoonOceansAgent"
+Repository = "https://github.com/ai-nikolai/MoonOceansAgent"
 
 [project.optional-dependencies]
 # Optional native window backend; macOS uses a built-in WKWebView shell with

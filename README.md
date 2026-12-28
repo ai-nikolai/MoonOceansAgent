@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ai-nikolai/SuperAgent/main/superagent/web/favicon.svg" width="84" alt="MoonOceans Agent logo: a red moon over the night ocean with a moon river">
+  <img src="https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/superagent/web/favicon.svg" width="84" alt="MoonOceans Agent logo: a red moon over the night ocean with a moon river">
 </p>
 
 <h1 align="center">MoonOceans Agent</h1>
 
 <p align="center">
-  <a href="https://github.com/ai-nikolai/SuperAgent/actions/workflows/ci.yml"><img src="https://github.com/ai-nikolai/SuperAgent/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/ai-nikolai/MoonOceansAgent/actions/workflows/ci.yml"><img src="https://github.com/ai-nikolai/MoonOceansAgent/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <a href="https://pypi.org/project/superagent-desktop/"><img src="https://img.shields.io/pypi/v/superagent-desktop?label=pypi&color=d95d4c" alt="PyPI version"></a>
   <a href="https://pypi.org/project/superagent-desktop/"><img src="https://img.shields.io/pypi/pyversions/superagent-desktop" alt="Python versions"></a>
-  <a href="https://github.com/ai-nikolai/SuperAgent/stargazers"><img src="https://img.shields.io/github/stars/ai-nikolai/SuperAgent?style=flat&logo=github" alt="GitHub stars"></a>
-  <a href="https://github.com/ai-nikolai/SuperAgent/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ai-nikolai/SuperAgent?color=d95d4c" alt="License"></a>
+  <a href="https://github.com/ai-nikolai/MoonOceansAgent/stargazers"><img src="https://img.shields.io/github/stars/ai-nikolai/MoonOceansAgent?style=flat&logo=github" alt="GitHub stars"></a>
+  <a href="https://github.com/ai-nikolai/MoonOceansAgent/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ai-nikolai/MoonOceansAgent?color=d95d4c" alt="License"></a>
 </p>
 
 A minimal, local-first desktop app for [mini-code](../mini-code-cli). MoonOceans Agent
@@ -20,15 +20,15 @@ fast web UI served from your own machine and shown in a native window.
 
 | Chat — solar night theme | Chat — light theme |
 | --- | --- |
-| ![Chat in the solar night theme](https://raw.githubusercontent.com/ai-nikolai/SuperAgent/main/docs/screenshots/chat-dark.jpg) | ![Chat in the light theme](https://raw.githubusercontent.com/ai-nikolai/SuperAgent/main/docs/screenshots/chat-light.jpg) |
+| ![Chat in the solar night theme](https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/docs/screenshots/chat-dark.jpg) | ![Chat in the light theme](https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/docs/screenshots/chat-light.jpg) |
 
 | Context drawer | New session |
 | --- | --- |
-| ![Context drawer showing session info, tokens and context window](https://raw.githubusercontent.com/ai-nikolai/SuperAgent/main/docs/screenshots/context-drawer-dark.jpg) | ![New session options dialog](https://raw.githubusercontent.com/ai-nikolai/SuperAgent/main/docs/screenshots/new-session-dark.jpg) |
+| ![Context drawer showing session info, tokens and context window](https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/docs/screenshots/context-drawer-dark.jpg) | ![New session options dialog](https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/docs/screenshots/new-session-dark.jpg) |
 
 | Session settings | Global model providers |
 | --- | --- |
-| ![Full session settings menu with strategies and options](https://raw.githubusercontent.com/ai-nikolai/SuperAgent/main/docs/screenshots/session-settings-dark.jpg) | ![Global model providers configuration](https://raw.githubusercontent.com/ai-nikolai/SuperAgent/main/docs/screenshots/model-providers-dark.jpg) |
+| ![Full session settings menu with strategies and options](https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/docs/screenshots/session-settings-dark.jpg) | ![Global model providers configuration](https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/docs/screenshots/model-providers-dark.jpg) |
 
 - **Minimal Python dependencies** — stdlib HTTP/SSE server + vanilla
   HTML/CSS/JS UI, plus a pinned `mini-code-cli` runtime installed from PyPI so
@@ -145,7 +145,7 @@ The scripts are also mirrored at the repository root (`install.sh`,
 x86_64 and Windows x64 by `.github/workflows/release.yml`.
 
 Desktop app bundles (with the crescent app icon) are attached to every GitHub
-release at https://github.com/ai-nikolai/SuperAgent/releases/latest:
+release at https://github.com/ai-nikolai/MoonOceansAgent/releases/latest:
 
 - **macOS** — `SuperAgent-<version>-macos-arm64.dmg` for Apple silicon (native) or
   `SuperAgent-<version>-macos-universal.dmg` for Intel

@@ -479,7 +479,7 @@ function openAboutModal() {
       <div class="about-version" id="about-version">${version ? "v" + escapeHtml(version) : "version unknown"}</div>
       <p class="about-desc">Streams mini-code sessions over its NDJSON protocol, on this machine or over SSH.</p>
       <div class="about-links">
-        <a href="https://github.com/ai-nikolai/SuperAgent" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/ai-nikolai/MoonOceansAgent" target="_blank" rel="noopener">GitHub</a>
         <span class="sep">·</span>
         <a href="https://nikolairozanov.com/projects.html" target="_blank" rel="noopener">Website</a>
         <span class="sep">·</span>
@@ -2433,7 +2433,7 @@ function renderUpdateModal(info, state = {}) {
   }
   let note = "";
   if (info.frozen) {
-    note = `<div class="help" style="margin-bottom:12px">This is a standalone or desktop build. Updates come from <a href="https://github.com/ai-nikolai/SuperAgent/releases" rel="noreferrer">GitHub Releases</a>, are verified with the release SHA-256 checksums, and replace this installation in place.</div>`;
+    note = `<div class="help" style="margin-bottom:12px">This is a standalone or desktop build. Updates come from <a href="https://github.com/ai-nikolai/MoonOceansAgent/releases" rel="noreferrer">GitHub Releases</a>, are verified with the release SHA-256 checksums, and replace this installation in place.</div>`;
   }
   const busy = state.phase === "installing" || state.phase === "relaunching";
   const installLabel = info.frozen ? "Install v" + escapeHtml(latest) + " &amp; restart" : "Install v" + escapeHtml(latest) + " &amp; relaunch";
