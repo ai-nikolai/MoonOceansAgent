@@ -242,6 +242,8 @@ const api = {
   closeChat: (id) => api.request(`/api/chats/${encodeURIComponent(id)}`, { method: "DELETE" }),
   prompt: (id, text) => api.request(`/api/chats/${encodeURIComponent(id)}/prompt`, { method: "POST", body: { text } }),
   cancel: (id) => api.request(`/api/chats/${encodeURIComponent(id)}/cancel`, { method: "POST", body: {} }),
+  queueReorder: (id, ids) => api.request(`/api/chats/${encodeURIComponent(id)}/queue-reorder`, { method: "POST", body: { ids } }),
+  queueCancel: (id, itemId) => api.request(`/api/chats/${encodeURIComponent(id)}/queue-cancel`, { method: "POST", body: { id: itemId } }),
   respond: (id, requestId, value) => api.request(`/api/chats/${encodeURIComponent(id)}/respond`, {
     method: "POST", body: { request_id: requestId, value },
   }),
@@ -742,9 +744,11 @@ function renderQueue() {
       <span class="queue-hint">sent after the current turn</span>
     </div>
     <div class="queue-items">
-      ${queued.map((item, index) => `<div class="queue-item" title="${escapeHtml(item.text || "")}">
+      ${queued.map((item, index) => `<div class="queue-item" draggable="true" data-queue-id="${escapeHtml(item.id || "")}" title="${escapeHtml(item.text || "")}">
+        <span class="queue-grip" aria-hidden="true">⋮⋮</span>
         <span class="queue-index">${index + 1}</span>
         <span class="queue-text">${escapeHtml(collapse(item.text || "", 160))}</span>
+        <button type="button" class="queue-cancel" data-queue-cancel="${escapeHtml(item.id || "")}" title="Cancel this queued message" aria-label="Cancel queued message ${index + 1}">✕</button>
       </div>`).join("")}
     </div>
   </div>`;
@@ -3942,6 +3946,63 @@ function bindEvents() {
       const card = toggle.closest(".tool-card");
       if (card) card.classList.toggle("open");
     }
+  });
+  // Queue: drag a row to reorder what runs next; the ✕ drops one entry.
+  let queueDragId = null;
+  const queueIds = () => $$(".queue-item", els["queue-host"])
+    .map((node) => node.dataset.queueId).filter(Boolean);
+  const applyQueue = (result) => {
+    if (store.chat && result && Array.isArray(result.queued)) {
+      store.chat.queued = result.queued;
+      renderQueue();
+    }
+  };
+  const finishQueueDrag = () => {
+    const dragged = els["queue-host"].querySelector(".queue-item.dragging");
+    if (dragged) dragged.classList.remove("dragging");
+    if (!queueDragId) return;
+    queueDragId = null;
+    const ids = queueIds();
+    const current = ((store.chat && store.chat.queued) || []).map((item) => item.id);
+    if (!ids.length || ids.join(",") === current.join(",")) return;
+    if (!store.chat) return;
+    api.queueReorder(store.chat.id, ids).then(applyQueue).catch(() => renderQueue());
+  };
+  els["queue-host"].addEventListener("dragstart", (event) => {
+    const item = event.target.closest(".queue-item");
+    if (!item) return;
+    queueDragId = item.dataset.queueId;
+    item.classList.add("dragging");
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", queueDragId || "");
+    }
+  });
+  els["queue-host"].addEventListener("dragover", (event) => {
+    const over = event.target.closest(".queue-item");
+    if (!over || !queueDragId) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+    if (over.dataset.queueId === queueDragId) return;
+    const dragged = els["queue-host"].querySelector(".queue-item.dragging");
+    if (!dragged) return;
+    const box = over.getBoundingClientRect();
+    const below = (event.clientY - box.top) > box.height / 2;
+    over.parentElement.insertBefore(dragged, below ? over.nextSibling : over);
+  });
+  els["queue-host"].addEventListener("drop", (event) => {
+    event.preventDefault();
+    finishQueueDrag();
+  });
+  els["queue-host"].addEventListener("dragend", () => finishQueueDrag());
+  els["queue-host"].addEventListener("click", (event) => {
+    const button = event.target.closest("[data-queue-cancel]");
+    if (!button || !store.chat) return;
+    const itemId = button.dataset.queueCancel;
+    if (!itemId) return;
+    button.disabled = true;
+    api.queueCancel(store.chat.id, itemId).then(applyQueue)
+      .catch((err) => { button.disabled = false; toast(err.message, "error"); });
   });
   els["transcript"].addEventListener("scroll", () => {
     const t = els["transcript"];

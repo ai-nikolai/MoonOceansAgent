@@ -585,6 +585,59 @@ class Chat:
                 return {"id": message_id, "queued": True}
             return {"id": message_id, "queued": False}
 
+    # -- the queue behind the running turn --------------------------------
+
+    def _broadcast_queue_locked(self):
+        self._broadcast_locked({
+            "type": "queue.updated",
+            "queued": copy.deepcopy(self.queued),
+        })
+
+    def _reconcile_queue_locked(self, ids):
+        """Keep the local queue in the order (and membership) mini-code reports."""
+        if ids is None:
+            return
+        wanted = [str(item) for item in ids]
+        by_id = {str(item.get("id")): item for item in self.queued}
+        ordered = [by_id[key] for key in wanted if key in by_id]
+        self.queued = ordered
+
+    def queue_reorder(self, ids):
+        """Reorder the prompts waiting behind the running turn."""
+        if not isinstance(ids, (list, tuple)):
+            raise ChatError("queue order must be a list of message ids")
+        wanted = [str(item) for item in ids]
+        result = None
+        try:
+            result = self.command("queue.reorder", ids=wanted, timeout=10.0)
+        except ChatError:
+            result = None
+        with self.lock:
+            order = (result or {}).get("ids")
+            self._reconcile_queue_locked(order if isinstance(order, list) else wanted)
+            self._broadcast_queue_locked()
+            return {"ok": True, "queued": copy.deepcopy(self.queued)}
+
+    def queue_cancel(self, item_id):
+        """Drop one queued prompt before mini-code starts it."""
+        key = str(item_id or "")
+        if not key:
+            raise ChatError("a queued message id is required")
+        result = self.command("queue.cancel", prompt_id=key, timeout=10.0)
+        with self.lock:
+            queued = (result or {}).get("queued")
+            if isinstance(queued, list):
+                # mini-code is authoritative: mirror exactly what it still holds.
+                self._reconcile_queue_locked([item.get("id") for item in queued])
+            else:
+                self.queued = [item for item in self.queued
+                               if str(item.get("id")) != key]
+            self._broadcast_queue_locked()
+            return {"ok": True,
+                    "cancelled": bool((result or {}).get("cancelled",
+                                                         (result or {}).get("ok"))),
+                    "queued": copy.deepcopy(self.queued)}
+
     def send_cancel(self):
         with self.lock:
             connection = self._connection_locked()

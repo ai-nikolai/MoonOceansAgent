@@ -338,6 +338,12 @@ class Handler(BaseHTTPRequestHandler):
             if action == "cancel":
                 self._send_json(200, chat.send_cancel())
                 return
+            if action == "queue-reorder":
+                self._send_json(200, chat.queue_reorder(payload.get("ids") or []))
+                return
+            if action == "queue-cancel":
+                self._send_json(200, chat.queue_cancel(payload.get("id")))
+                return
             if action == "respond":
                 self._send_json(200, chat.respond(
                     str(payload.get("request_id") or ""),
