@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/moonoceans/web/favicon.svg" width="84" alt="MoonOceans Agent logo: a red crescent moon over the night ocean with a moon river">
+  <img src="https://raw.githubusercontent.com/ai-nikolai/MoonOceansAgent/main/moonoceans/web/icon.png" width="84" alt="MoonOceans Agent logo: a red crescent moon over the night ocean with a moon river">
 </p>
 
 <h1 align="center">MoonOceans Agent</h1>
@@ -87,7 +87,8 @@ fast web UI served from your own machine and shown in a native window.
   `verbose`, and `collapsed`. Collapsed hides persistent tool cards and shows
   one live workings line that overwrites itself as work proceeds, then only the
   text output.
-- **Crescent app icon** — solar crescent icon in the favicon, UI, macOS
+- **Crescent app icon** — the one `icon.png` (red crescent over the night ocean) is the
+  favicon, the sidebar mark, the macOS app icon and the Windows icon:
   Dock/WKWebView shell, Windows/Linux executable icon and single-file builds.
 - **Interactive mini-code commands** — slash commands open proper windows
   instead of dumping text into the transcript: `/help` opens a command window

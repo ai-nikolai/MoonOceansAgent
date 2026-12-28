@@ -195,9 +195,9 @@ class Handler(BaseHTTPRequestHandler):
                             "text/html")
             return
         if path == "/favicon.ico":
-            favicon = os.path.join(self.web_dir, "favicon.svg")
+            favicon = os.path.join(self.web_dir, "icon.png")
             if os.path.isfile(favicon):
-                self._send_file(favicon, "image/svg+xml")
+                self._send_file(favicon, "image/png")
             else:
                 self._send_json(404, {"error": "no favicon"})
             return

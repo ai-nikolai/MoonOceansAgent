@@ -15,9 +15,10 @@ MoonOceans Agent has three themes, all defined as CSS custom properties in
 
 The mark is a **waxing red crescent moon over the night ocean with a moon river**
 below it — the lit limb is on the right, the horns face left:
-`moonoceans/web/favicon.svg` is the vector, `scripts/generate_icons.py` draws
-the PNG/ICO/ICNS pixel by pixel, and the sidebar brand mark is a 24×24 cut of
-the same picture.
+`moonoceans/web/icon.png` is the single source: the favicon, the sidebar brand mark,
+the macOS app icon (`icon.icns`) and the Windows icon (`icon.ico`) are all that
+same picture, with `scripts/generate_icons.py` deriving the other sizes from the
+one renderer.
 
 ## Core colours
 
@@ -45,8 +46,8 @@ the same picture.
 
 The accent carries the theme's name: **teal** by day, **ember** by night,
 **red crescent moon** over the **night ocean** in MoonOceans. The
-crescent logo (favicon, sidebar brand, About panel, app icon) inherits it via
-`currentColor`.
+crescent mark (favicon, sidebar brand, About panel, app icon) carries the accent
+colour itself, painted by `scripts/generate_icons.py`.
 
 ## The native window chrome
 

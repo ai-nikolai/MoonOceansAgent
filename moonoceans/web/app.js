@@ -473,7 +473,7 @@ function openAboutModal() {
   openModal(`${modalHead("About", "A local-first desktop shell for mini-code.")}
     <div class="about-card">
       <div class="about-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" fill="currentColor"/></svg>
+        <img src="/static/icon.png" alt="">
       </div>
       <div class="about-name">MoonOceans Agent</div>
       <div class="about-version" id="about-version">${version ? "v" + escapeHtml(version) : "version unknown"}</div>
