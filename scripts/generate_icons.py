@@ -43,25 +43,33 @@ def _pixel(x, y):
         t = _clamp(y / horizon)
         color = _mix((0.031, 0.086, 0.145), (0.086, 0.208, 0.318), t)
         mx, my, mr = 0.5, 0.34, 0.175
-        # a waxing crescent: the disc minus a cut-out circle to its upper-left, so
-        # the lit limb sits lower-right - the tilt a growing crescent has. The cut
-        # circle is a touch larger than the disc so the limb tapers to two points.
-        ox, oy, orad = mx - 0.105, my - 0.045, 0.190
-        d = math.hypot(x - mx, y - my)
-        dc = math.hypot(x - ox, y - oy)
-        # Signed distance to the crescent itself: inside the disc and outside the
-        # cut circle. Taking the max of the two constraints means the glow fades
-        # smoothly on *both* sides of the lit limb - no cut-out edge, no ring
-        # around the dark part of the disc (which read as a lunar eclipse).
-        sdf = max(d - mr, orad - dc)
+        # A waxing crescent, built in a frame tilted by ``tilt``: the disc minus a
+        # cut circle that passes exactly through the disc's own top and bottom.
+        # That is what makes the horns taper to points; sliding an axis-aligned
+        # cut circle sideways instead leaves one end flaring into a foot.
+        offset = 0.105
+        tilt = math.radians(22.0)
+        orad = math.hypot(offset, mr)
+        rx, ry = x - mx, y - my
+        ct, st = math.cos(tilt), math.sin(tilt)
+        qx, qy = rx * ct + ry * st, -rx * st + ry * ct
+        d = math.hypot(qx, qy)
+        sdf = max(d - mr, orad - math.hypot(qx + offset, qy))
         if sdf <= 0.0:
             # the red crescent: warm at the top, deep red towards the base
             moon_t = _clamp((x * 0.45 + (y - (my - mr)) / (2 * mr) * 0.55))
             return _mix((1.0, 0.478, 0.333), (0.702, 0.216, 0.165), moon_t)
+        # glow: a soft bloom whose strength falls with the distance to the
+        # crescent, tapers away at the horn tips (so they never look lengthened)
+        # and is weaker on the hollow side than on the lit one
         glow = 0.070
         if sdf < glow:
             falloff = 1.0 - sdf / glow
-            return _mix(color, (0.95, 0.45, 0.30), 0.42 * falloff * falloff)
+            taper = min(1.0, math.hypot(qx, qy - mr) / 0.11,
+                        math.hypot(qx, qy + mr) / 0.11)
+            side = 1.0 if d > mr else 0.55
+            return _mix(color, (0.95, 0.45, 0.30),
+                        0.42 * falloff * falloff * taper * taper * side)
         return color
 
     # night ocean: lighter at the horizon, near-black in the depths
