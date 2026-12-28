@@ -123,8 +123,38 @@ displays) on every release:
 | Linux x86_64 | `SuperAgent-<version>-linux-x86_64.tar.gz` (+ `.deb`) |
 | Windows x64 | `SuperAgent-<version>-windows-x64.zip` |
 
-Intel macOS (`SuperAgent-macos-x86_64.*`, `superagent-macos-x86_64`) needs an
-Intel runner or an Intel machine; an arm64 Mac cannot produce it.
+### macOS: universal (arm64 + x86_64)
+
+macOS ships one **universal2** binary, `superagent-macos-universal` /
+`SuperAgent-<version>-macos-universal.dmg|.zip`, which runs on both Apple
+silicon and Intel. `install.sh` prefers it and falls back to the
+per-architecture asset.
+
+PyInstaller can only merge the two slices when the interpreter itself is
+universal2, so this needs a **python.org CPython** (Homebrew's is single-arch):
+
+```bash
+# python.org installer; a per-user install is enough (no admin password)
+installer -pkg python-3.12.7-macos11.pkg -target CurrentUserHomeDirectory
+FW=~/Library/Frameworks/Python.framework/Versions/3.12
+"$FW/bin/python3.12" -m venv /tmp/uvenv
+/tmp/uvenv/bin/pip install pyinstaller "mini-code-cli==<pinned>"
+
+SUPERAGENT_ARCH=universal SUPERAGENT_NOTARY_PROFILE=superagent-notary \
+  /tmp/uvenv/bin/python scripts/release.py --attach-ci
+```
+
+Gotcha: the python.org framework hard-codes `/Library/Frameworks/Python.framework`
+in its own install names, so a per-user install cannot load its own libraries
+until they are repointed at the user path (`install_name_tool -change …` plus an
+ad-hoc `codesign --force --sign -` for each patched Mach-O). After that the
+interpreter runs both slices — the Intel slice under Rosetta —
+without `DYLD_*` variables, which PyInstaller strips from its isolated
+subprocess anyway.
+
+Without a universal2 interpreter, an **Intel-only** build needs an x86_64
+CPython (Rosetta) and is named `superagent-macos-x86_64`; an arm64 Mac cannot
+produce that from Homebrew Python.
 
 ## 4. Publish to PyPI
 

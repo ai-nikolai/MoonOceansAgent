@@ -425,8 +425,9 @@ def main(argv=None):
                              "(default: env or auto-detect)")
     parser.add_argument("--no-notarize", action="store_true",
                         help="skip macOS notarization even if credentials exist")
-    parser.add_argument("--arch", choices=("arm64", "x86_64"), default=None,
-                        help="override output architecture name (macOS)")
+    parser.add_argument("--arch", choices=("arm64", "x86_64", "universal"), default=None,
+                        help="override output architecture name (macOS); "
+                             "'universal' names a universal2 build")
     parser.add_argument("--sign-binary", action="store_true",
                         help="also Developer ID sign the single-file binary "
                              "(macOS; the curl installer downloads it directly)")

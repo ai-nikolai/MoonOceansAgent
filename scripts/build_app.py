@@ -29,6 +29,10 @@ def main(argv=None):
                         help="output executable name (default: superagent)")
     parser.add_argument("--no-smoke-test", action="store_true",
                         help="skip running the built executable")
+    parser.add_argument("--target-arch", default=os.environ.get("SUPERAGENT_TARGET_ARCH", ""),
+                        help="macOS only: PyInstaller --target-arch "
+                             "(arm64, x86_64, universal2). universal2 needs a "
+                             "universal2 CPython (python.org build)")
     args = parser.parse_args(argv)
 
     try:
@@ -84,6 +88,8 @@ def main(argv=None):
             icon = ROOT / "superagent" / "web" / "icon.ico"
         if icon is not None and icon.is_file():
             pyinstaller_args += ["--icon", str(icon)]
+        if sys.platform == "darwin" and args.target_arch:
+            pyinstaller_args += ["--target-arch", args.target_arch]
         for src, dest in add_data:
             pyinstaller_args += [
                 "--add-data", f"{src}{os.pathsep}{dest}"]

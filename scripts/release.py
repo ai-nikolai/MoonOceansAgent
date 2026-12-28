@@ -82,8 +82,12 @@ def host_platform():
     system = platform.system().lower()
     machine = platform.machine().lower()
     if system == "darwin":
-        return "macos", ("arm64" if machine in ("arm64", "aarch64") else "x86_64"), \
-               DIST / "superagent", f"superagent-macos-{'arm64' if machine in ('arm64', 'aarch64') else 'x86_64'}"
+        # SUPERAGENT_ARCH=universal builds a universal2 binary (needs a
+        # universal2 CPython, e.g. the python.org framework) and names the
+        # assets macos-universal.
+        arch = os.environ.get("SUPERAGENT_ARCH") or (
+            "arm64" if machine in ("arm64", "aarch64") else "x86_64")
+        return "macos", arch, DIST / "superagent", f"superagent-macos-{arch}"
     if system == "linux":
         arch = "arm64" if machine in ("arm64", "aarch64") else "x86_64"
         return "linux", arch, DIST / "superagent", f"superagent-linux-{arch}"
@@ -216,7 +220,12 @@ def main(argv=None):
     preflight(version, args.dry_run)
 
     if not args.no_build:
-        run([sys.executable, "scripts/build_app.py"], dry=args.dry_run)
+        build = [sys.executable, "scripts/build_app.py"]
+        if plat == "macos" and arch == "universal":
+            # Needs a universal2 CPython (the python.org framework): PyInstaller
+            # merges the two slices instead of building one architecture.
+            build += ["--target-arch", "universal2"]
+        run(build, dry=args.dry_run)
     else:
         print("skipping build (--no-build)")
 
