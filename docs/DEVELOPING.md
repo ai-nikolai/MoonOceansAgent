@@ -56,3 +56,22 @@ python3 -m unittest discover -s tests -v
 ```
 
 They run against the sibling `mini-code-cli` checkout when it is present.
+
+### UI tests (headless browser)
+
+`tests/test_ui.py` drives the real interface — the local server, the bundled
+`app.js` and a mock OpenAI-compatible model — in headless Chromium, and covers
+the default behaviour a user meets on a fresh install: boot, start a session,
+send a prompt, switch between sessions, the sidebar notification dot, and the
+session settings window.
+
+Playwright is an optional *test* dependency, never a runtime one:
+
+```bash
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 -m unittest discover -s tests -p "test_ui.py" -v
+```
+
+Without Playwright the module is skipped, so the plain suite still passes on a
+checkout that has not installed it. CI runs it in its own job.
