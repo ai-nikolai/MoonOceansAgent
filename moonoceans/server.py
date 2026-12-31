@@ -216,6 +216,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/state":
             self._send_json(200, self.manager.state())
             return
+        if path == "/api/events":
+            self._stream_activity()
+            return
         if path == "/api/hosts":
             self._send_json(200, {"hosts": self.manager.hosts_public()})
             return
@@ -419,6 +422,37 @@ class Handler(BaseHTTPRequestHandler):
         raise RequestError(404, "not found")
 
     # -- SSE ---------------------------------------------------------------
+
+    def _stream_activity(self):
+        """SSE stream of session activity across *every* chat.
+
+        ``/api/chats/<id>/events`` is tied to the open session, so it cannot
+        tell the sidebar that another session finished a turn. This stream is
+        deliberately small: it carries the ``session.activity`` events and a
+        keep-alive ping, nothing else.
+        """
+        inbox = self.manager.subscribe_activity()
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache, no-transform")
+            self.send_header("X-Accel-Buffering", "no")
+            self.send_header("Connection", "keep-alive")
+            self.end_headers()
+            self._sse_send({"type": "activity.ready"})
+            while True:
+                try:
+                    event = inbox.get(timeout=15)
+                except queue.Empty:
+                    self.wfile.write(b": ping\n\n")
+                    self.wfile.flush()
+                    continue
+                self._sse_send(event)
+        except (BrokenPipeError, ConnectionResetError, OSError, ValueError):
+            pass
+        finally:
+            self.manager.unsubscribe_activity(inbox)
+            self.close_connection = True
 
     def _stream_events(self, chat):
         inbox, snapshot = chat.subscribe()

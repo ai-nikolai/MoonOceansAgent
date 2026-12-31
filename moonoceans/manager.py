@@ -355,6 +355,28 @@ class Chat:
         with self.lock:
             self._broadcast_locked(event)
 
+    def _notify_activity_locked(self, kind, **extra):
+        """Publish a sidebar-visible activity event for this session.
+
+        Called with ``self.lock`` held, so it must not take the manager lock
+        (``Manager.broadcast_activity`` uses its own lock, see there).
+        """
+        if not self.mini_session_id:
+            return
+        payload = {
+            "type": "session.activity",
+            "kind": kind,
+            "chat_id": self.id,
+            "host_id": self.host_id,
+            "session_id": self.mini_session_id,
+            "title": self.title or "",
+        }
+        payload.update(extra)
+        try:
+            self.manager.broadcast_activity(payload)
+        except Exception:
+            pass
+
     def _emit_transport_locked(self, status, message="", detail=""):
         self.transport = {"status": status, "message": message,
                           "detail": detail or ""}
@@ -941,6 +963,9 @@ class Chat:
                 if self.pending:
                     self.pending.clear()
                 self._broadcast_locked(event)
+                # A finished turn is what raises a sidebar notification dot on
+                # a session the window is not currently showing.
+                self._notify_activity_locked("turn.end", cancelled=cancelled)
             elif mtype == "result":
                 command_id = event.get("id")
                 future = self.waiters.pop(command_id, None)
@@ -1027,6 +1052,11 @@ class Manager:
         self.config = config if config is not None else config_mod.load_config()
         self.chats = {}
         self._hosts_mod = hosts_mod
+        # Global session-activity fan-out. The per-chat SSE stream only carries
+        # the session the window has open, but the sidebar has to learn that
+        # some *other* session finished a turn (see subscribe_activity).
+        self._activity_lock = threading.Lock()
+        self._activity_subscribers = set()
 
     # -- config / hosts ----------------------------------------------------
 
@@ -2015,6 +2045,45 @@ class Manager:
         if chat is None:
             raise NotFoundError(f"unknown chat {chat_id!r}")
         return chat
+
+    # -- global session activity (sidebar notifications) -------------------
+
+    def subscribe_activity(self):
+        """Return an inbox that receives activity for *every* chat.
+
+        The per-chat SSE stream (``/api/chats/<id>/events``) only carries the
+        session the window currently has open, so it cannot tell the sidebar
+        that a different session just finished a turn. This second, chat
+        independent fan-out exists for exactly that.
+        """
+        inbox = queue.Queue(maxsize=200)
+        with self._activity_lock:
+            self._activity_subscribers.add(inbox)
+        return inbox
+
+    def unsubscribe_activity(self, inbox):
+        with self._activity_lock:
+            self._activity_subscribers.discard(inbox)
+
+    def activity_subscriber_count(self):
+        with self._activity_lock:
+            return len(self._activity_subscribers)
+
+    def broadcast_activity(self, event):
+        """Fan an activity event out to every global subscriber.
+
+        Deliberately takes ``_activity_lock`` and *not* ``self._lock``:
+        ``Chat._handle_event`` calls this while holding the chat lock, and
+        Manager methods call into chats while holding ``self._lock``, so
+        taking the manager lock here would invert the lock order.
+        """
+        with self._activity_lock:
+            subscribers = list(self._activity_subscribers)
+        for inbox in subscribers:
+            try:
+                inbox.put_nowait(event)
+            except queue.Full:
+                pass
 
     def close_chat(self, chat_id):
         with self._lock:

@@ -284,7 +284,10 @@ button { cursor: pointer; }
 }
 .session-sub { display: flex; gap: 7px; align-items: center; font-size: 11px; color: var(--faint); margin-top: 2px; }
 .session-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--border-strong); }
-.session-dot.live { background: var(--ok); }
+/* A session that finished a turn while you were looking at another one. The
+   selected session keeps the plain dot, so green always means "something new
+   over there". */
+.session-dot.unread { background: var(--ok); }
 
 .session-group { margin-bottom: 8px; }
 .session-group:last-child { margin-bottom: 0; }

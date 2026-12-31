@@ -323,6 +323,10 @@ const store = {
   hasNewBelow: false,
   transcriptScrollTop: 0,
   openTools: new Set(),
+  // Sessions that finished a turn while you were looking at another one:
+  // "hostId:sessionId" keys, shown as a green dot until the session is opened.
+  unreadSessions: new Set(),
+  activitySource: null,
   collapsedHosts: savedCollapsedHosts(),
   pendingDraft: null,
   drafts: {},
@@ -621,6 +625,62 @@ function renderArchivedButton() {
   badge.classList.toggle("hidden", !count);
 }
 
+// ---------------------------------------------------------------------------
+// sidebar notification dots
+//
+// A session that finishes a turn while you are looking at a different one gets
+// a green dot. Opening it (applySnapshot) clears the dot again, and the session
+// you are watching never shows one: it is already on screen.
+// ---------------------------------------------------------------------------
+
+function sessionKey(hostId, sessionId) {
+  return `${hostId}:${sessionId}`;
+}
+
+function sessionIsUnread(hostId, sessionId) {
+  return store.unreadSessions.has(sessionKey(hostId, sessionId));
+}
+
+function markSessionRead(hostId, sessionId) {
+  if (!hostId || !sessionId) return;
+  if (store.unreadSessions.delete(sessionKey(hostId, sessionId))) renderSessions();
+}
+
+function noteSessionActivity(event) {
+  if (!event || event.kind !== "turn.end") return;
+  const hostId = event.host_id;
+  const sessionId = event.session_id;
+  if (!hostId || !sessionId) return;
+  const chat = store.chat;
+  if (chat && chat.host_id === hostId && chat.mini_session_id === sessionId) {
+    return;                          // the session on screen is being watched
+  }
+  const key = sessionKey(hostId, sessionId);
+  const already = store.unreadSessions.has(key);
+  store.unreadSessions.add(key);
+  // The sidebar may not know this session yet (a brand new one, or a host that
+  // has not been listed since the turn started) — refresh it so the dot has a
+  // row to live on.
+  if (!hostSessions(hostId).some((session) => session.id === sessionId)) {
+    loadSessions();
+  }
+  if (!already) renderSessions();
+}
+
+function connectActivity() {
+  if (store.activitySource || typeof EventSource !== "function") return;
+  const es = new EventSource(`/api/events?token=${encodeURIComponent(TOKEN)}`);
+  store.activitySource = es;
+  es.onmessage = (msg) => {
+    let event;
+    try { event = JSON.parse(msg.data); } catch { return; }
+    if (event.type === "session.activity") noteSessionActivity(event);
+  };
+  // EventSource reconnects by itself; the dots are a convenience, so a dropped
+  // stream must never break the sidebar.
+  es.onerror = () => {};
+}
+
 function toggleHostGroup(hostId) {
   if (store.collapsedHosts.has(hostId)) store.collapsedHosts.delete(hostId);
   else store.collapsedHosts.add(hostId);
@@ -701,6 +761,9 @@ function renderSessions() {
       } else {
         body = sessions.map((session) => {
           const active = activeId && session.id === activeId;
+          // Green dot only while the session is *not* the one on screen; the
+          // selected session keeps the plain dot.
+          const unread = !active && sessionIsUnread(host.id, session.id);
           const title = session.title || "(new session)";
           const turns = Number(session.turns || 0);
           const metaText = [formatRelative(session.updated_at), turns ? `${turns} turn${turns === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
@@ -708,7 +771,7 @@ function renderSessions() {
           return `<div class="session-row ${active ? "active" : ""} ${canExport ? "has-export" : ""}">
             <button class="session-item ${active ? "active" : ""}" data-session-id="${escapeHtml(session.id)}" data-host-id="${escapeHtml(host.id)}" title="${escapeHtml(title)}">
               <div class="session-title">${escapeHtml(title)}</div>
-              <div class="session-sub"><span class="session-dot ${active ? "live" : ""}"></span><span>${escapeHtml(metaText)}</span></div>
+              <div class="session-sub"><span class="session-dot ${unread ? "unread" : ""}"></span><span>${escapeHtml(metaText)}</span></div>
             </button>
             <button class="session-archive" type="button" data-archive-session="${escapeHtml(session.id)}" data-archive-host="${escapeHtml(host.id)}" title="Archive session" aria-label="Archive session">⊟</button>
             ${canExport ? `<button class="session-export" type="button" data-export-session="${escapeHtml(session.id)}" data-export-host="${escapeHtml(host.id)}" title="Export session to Local" aria-label="Export session to Local">⇩</button>` : ""}
@@ -3140,6 +3203,7 @@ function applySnapshot(snapshot) {
   saveDraft();                       // the outgoing session keeps its text
   store.chatId = snapshot.id;
   store.chat = snapshot;
+  markSessionRead(snapshot.host_id, snapshot.mini_session_id);
   store.showHome = false;
   store.openTools = new Set();
   store.pendingCommand = null;
@@ -3191,6 +3255,7 @@ function connectEvents(chatId) {
       const chat = event.chat;
       store.chatId = chat.id;
       store.chat = chat;
+      markSessionRead(chat.host_id, chat.mini_session_id);
       store.sseConnected = true;
       store.sseDown = false;
       localStorage.setItem("sa.chat", chat.id);
@@ -4415,6 +4480,9 @@ async function boot() {
   // Dynamic SSH authentication/challenge prompts while the app is open.
   pollAskpass();
   setInterval(pollAskpass, 900);
+  // Sidebar notification dots: one stream for every chat, so a turn finishing
+  // in a session you are not looking at still shows up in the rail.
+  connectActivity();
   // Refresh sessions when the window regains focus.
   window.addEventListener("focus", () => { if (store.activeHostId) refreshSessionsSafe(); });
   // Quietly check PyPI once at startup for an update badge.
