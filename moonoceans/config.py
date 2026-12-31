@@ -105,6 +105,7 @@ def default_config():
         "providers": [],
         "default_provider": None,
         "session_providers": {},
+        "connectors": [],
         "archived_sessions": {},
         "last_session": None,
         "ui": {},
@@ -204,6 +205,33 @@ def load_config():
     ][:20]
     if not isinstance(result.get("ui"), dict):
         result["ui"] = {}
+    # Connectors: named secrets (API keys) for services like Hugging Face or
+    # GitHub, each scoped global, to one host, or to one session.
+    connectors = []
+    raw_connectors = config.get("connectors")
+    if isinstance(raw_connectors, list):
+        for index, raw in enumerate(raw_connectors):
+            if not isinstance(raw, dict):
+                continue
+            connector = {
+                "id": str(raw.get("id") or f"c{index + 1}"),
+                "name": str(raw.get("name") or "").strip(),
+                "env": str(raw.get("env") or "").strip(),
+                "value": str(raw.get("value") or ""),
+                "scope": str(raw.get("scope") or "global"),
+                "host_id": str(raw.get("host_id") or ""),
+                "session_id": str(raw.get("session_id") or ""),
+            }
+            if not connector["name"] or connector["scope"] not in (
+                    "global", "host", "session"):
+                continue
+            if connector["scope"] == "host" and not connector["host_id"]:
+                continue
+            if connector["scope"] == "session" and not connector["session_id"]:
+                continue
+            connectors.append(connector)
+    result["connectors"] = connectors
+
     # The session the user was last in, so a fresh webview (new install,
     # cleared storage) or a restarted server can reopen it.
     raw_last = config.get("last_session")

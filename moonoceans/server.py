@@ -224,6 +224,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/providers":
             self._send_json(200, self.manager.providers_state())
             return
+        if path == "/api/connectors":
+            self._send_json(200, {"connectors": self.manager.connectors_public()})
+            return
         if path == "/api/ssh/pending":
             self._send_json(200, {
                 "prompts": self.server.ssh_broker.pending(),
@@ -284,6 +287,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/providers":
             self._send_json(200, self.manager.upsert_provider(
+                self._read_json()))
+            return
+        if path == "/api/connectors":
+            self._send_json(200, self.manager.upsert_connector(
                 self._read_json()))
             return
         if path == "/api/providers/default":
@@ -399,6 +406,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if len(parts) == 3 and parts[:2] == ["api", "providers"]:
             self._send_json(200, self.manager.delete_provider(parts[2]))
+            return
+        if len(parts) == 3 and parts[:2] == ["api", "connectors"]:
+            self._send_json(200, self.manager.delete_connector(parts[2]))
             return
         if len(parts) == 3 and parts[:2] == ["api", "chats"]:
             self.manager.close_chat(parts[2])

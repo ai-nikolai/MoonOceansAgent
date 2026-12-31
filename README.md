@@ -54,6 +54,11 @@ fast web UI served from your own machine and shown in a native window.
   tracking and scratchpad, each with a plain-language description and strategy
   explanations. Saving settings while a turn is running pauses mini-code at the
   next safe boundary, applies the changes, and resumes the turn.
+- **Connectors** — a store for service API keys (Hugging Face, GitHub, …), each
+  scoped **global**, to a **host**, or to **one session**. The effective key is
+  passed to that session as an environment variable (`HF_TOKEN`,
+  `GITHUB_TOKEN`, …) so tools can use it without it ever entering a prompt;
+  values are masked in the API and live in the 0600 config file.
 - **Global model providers** — save any number of reusable OpenAI-compatible
   endpoints (name, base URL, model, API key) with a default for new sessions;
   pick one when starting a chat; in an active session the composer has a

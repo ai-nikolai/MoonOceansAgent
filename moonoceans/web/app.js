@@ -216,6 +216,9 @@ const api = {
     return data;
   },
   state: () => api.request("/api/state"),
+  connectors: () => api.request("/api/connectors"),
+  upsertConnector: (payload) => api.request("/api/connectors", { method: "POST", body: payload }),
+  deleteConnector: (id) => api.request(`/api/connectors/${encodeURIComponent(id)}`, { method: "DELETE" }),
   preferences: (payload) => api.request("/api/preferences", { method: "POST", body: payload }),
   hosts: () => api.request("/api/hosts"),
   upsertHost: (payload) => api.request("/api/hosts", { method: "POST", body: payload }),
@@ -336,7 +339,7 @@ function cacheEls() {
   for (const id of [
     "app", "sidebar", "sidebar-close", "sidebar-open", "sidebar-scrim",
     "new-chat-btn", "hosts-btn", "refresh-sessions", "archived-btn",
-    "archived-count", "sessions-list", "settings-btn", "providers-btn", "about-btn", "app-version",
+    "archived-count", "sessions-list", "settings-btn", "providers-btn", "connectors-btn", "about-btn", "app-version",
     "brand-home", "home-view", "chat-pane",
     "chat-title", "chat-meta", "context-meter", "context-fill",
     "context-percent", "drawer-toggle",
@@ -464,6 +467,89 @@ function openAppearanceModal() {
         render();
       });
     }
+  };
+  render();
+}
+
+// Connectors hold service API keys (Hugging Face, GitHub, ...) that a session
+// receives as environment variables. Each is scoped global, to one host, or to
+// one session, so a personal token and a work token can coexist.
+async function openConnectorsModal() {
+  let connectors = [];
+  try { connectors = (await api.connectors()).connectors || []; }
+  catch (err) { toast(err.message, "error"); return; }
+  const hostList = hosts();
+  const scopeLabel = (c) => c.scope === "host" ? `Host · ${c.host_id}`
+    : c.scope === "session" ? `Session · ${c.session_id.slice(0, 8)}`
+    : "Global";
+
+  const render = () => {
+    const rows = connectors.length
+      ? connectors.map((c) => `<div class="connector-row" data-connector="${escapeHtml(c.id)}">
+          <div class="connector-main">
+            <div class="connector-name">${escapeHtml(c.name)} <span class="connector-scope">${escapeHtml(scopeLabel(c))}</span></div>
+            <div class="connector-meta"><code>${escapeHtml(c.env)}</code> ${c.set ? escapeHtml(c.hint) : "<em>no value set</em>"}</div>
+          </div>
+          <button class="ghost-btn" data-connector-delete="${escapeHtml(c.id)}" title="Delete this connector">Delete</button>
+        </div>`).join("")
+      : `<p class="help">No connectors yet. Add a key below — sessions get it as an environment variable.</p>`;
+
+    openModal(`${modalHead("Connectors", "Service API keys. Each can be global, per host, or for one session.")}
+      <div class="connector-list">${rows}</div>
+      <div class="connector-form">
+        <div class="form-row">
+          <label>Name<input class="input" id="conn-name" placeholder="Hugging Face" autocomplete="off"></label>
+          <label>Env var<input class="input" id="conn-env" placeholder="HF_TOKEN (auto)" autocomplete="off"></label>
+        </div>
+        <label>Key<input class="input" id="conn-value" type="password" placeholder="hf_…" autocomplete="off"></label>
+        <div class="form-row">
+          <label>Scope<select class="input" id="conn-scope">
+            <option value="global">Global (every session)</option>
+            <option value="host">This host</option>
+            <option value="session">One session</option>
+          </select></label>
+          <label id="conn-host-wrap" class="hidden">Host<select class="input" id="conn-host">
+            ${hostList.map((h) => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name || h.id)}</option>`).join("")}
+          </select></label>
+          <label id="conn-session-wrap" class="hidden">Session id<input class="input" id="conn-session" placeholder="mini-code session id" autocomplete="off" value="${escapeHtml((store.chat && store.chat.mini_session_id) || "")}"></label>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <span class="help">Values are stored in the local config (0600) and never shown again.</span>
+        <span class="spacer"></span>
+        <button class="ghost-btn" data-modal-close>Close</button>
+        <button class="primary-btn" id="conn-save">Save connector</button>
+      </div>`);
+
+    const scope = $("#conn-scope");
+    const syncScope = () => {
+      $("#conn-host-wrap").classList.toggle("hidden", scope.value !== "host");
+      $("#conn-session-wrap").classList.toggle("hidden", scope.value !== "session");
+    };
+    scope.addEventListener("change", syncScope);
+    syncScope();
+
+    for (const button of $$("[data-connector-delete]", els["modal"])) {
+      button.addEventListener("click", async () => {
+        try { connectors = (await api.deleteConnector(button.dataset.connectorDelete)).connectors || []; render(); }
+        catch (err) { toast(err.message, "error"); }
+      });
+    }
+    $("#conn-save").addEventListener("click", async () => {
+      const payload = {
+        name: $("#conn-name").value.trim(),
+        env: $("#conn-env").value.trim(),
+        value: $("#conn-value").value,
+        scope: scope.value,
+        host_id: scope.value === "host" ? $("#conn-host").value : "",
+        session_id: scope.value === "session" ? $("#conn-session").value.trim() : "",
+      };
+      try {
+        connectors = (await api.upsertConnector(payload)).connectors || [];
+        toast("Connector saved", "ok");
+        render();
+      } catch (err) { toast(err.message, "error"); }
+    });
   };
   render();
 }
@@ -3930,6 +4016,7 @@ function bindEvents() {
   els["update-btn"].addEventListener("click", () => openUpdateModal());
   els["theme-toggle"].addEventListener("click", () => openAppearanceModal());
   els["about-btn"].addEventListener("click", () => openAboutModal());
+  els["connectors-btn"].addEventListener("click", () => openConnectorsModal());
   els["manual-continue"].addEventListener("click", () => {
     if (!store.chat || store.chat.busy) return;
     sendPromptText("continue");

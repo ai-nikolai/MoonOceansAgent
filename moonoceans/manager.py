@@ -88,6 +88,27 @@ def _tool_result_ok(result):
                                 "Refused"))
 
 
+#: The env var each well-known service expects, so "Hugging Face" becomes
+#: HF_TOKEN rather than HUGGING_FACE_TOKEN.
+_CONNECTOR_ENV_NAMES = {
+    "hugging face": "HF_TOKEN", "huggingface": "HF_TOKEN", "hf": "HF_TOKEN",
+    "github": "GITHUB_TOKEN", "gitlab": "GITLAB_TOKEN",
+    "openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY",
+    "weights & biases": "WANDB_API_KEY", "wandb": "WANDB_API_KEY",
+    "npm": "NPM_TOKEN", "pypi": "PYPI_API_TOKEN",
+    "docker": "DOCKER_TOKEN", "aws": "AWS_SESSION_TOKEN",
+}
+
+
+def _connector_env_name(name):
+    """The env var name for a connector, from its display name."""
+    key = str(name or "").strip().lower()
+    if key in _CONNECTOR_ENV_NAMES:
+        return _CONNECTOR_ENV_NAMES[key]
+    cleaned = re.sub(r"[^A-Za-z0-9]+", "_", str(name or "key")).strip("_").upper()
+    return f"{cleaned or 'KEY'}_TOKEN"
+
+
 class Chat:
     """One conversation and its protocol process."""
 
@@ -1076,6 +1097,91 @@ class Manager:
             return None
         return record if isinstance(record, dict) else None
 
+    # -- connectors: scoped secrets ---------------------------------------
+
+    @staticmethod
+    def _public_connector(connector):
+        value = str(connector.get("value") or "")
+        return {
+            "id": connector.get("id"),
+            "name": connector.get("name") or "",
+            "env": connector.get("env") or "",
+            "scope": connector.get("scope") or "global",
+            "host_id": connector.get("host_id") or "",
+            "session_id": connector.get("session_id") or "",
+            "set": bool(value),
+            "hint": (value[:4] + "…" + value[-2:]) if len(value) > 8 else ("••••" if value else ""),
+        }
+
+    def connectors_public(self):
+        with self._lock:
+            return [self._public_connector(c)
+                    for c in (self.config.get("connectors") or [])]
+
+    def upsert_connector(self, payload):
+        """Create or update a connector. An empty value keeps the stored one."""
+        if not isinstance(payload, dict):
+            raise ChatError("connector payload must be an object")
+        name = str(payload.get("name") or "").strip()
+        if not name:
+            raise ChatError("a connector needs a name")
+        scope = str(payload.get("scope") or "global").strip()
+        if scope not in ("global", "host", "session"):
+            raise ChatError("scope must be global, host or session")
+        host_id = str(payload.get("host_id") or "").strip()
+        session_id = str(payload.get("session_id") or "").strip()
+        if scope == "host" and not host_id:
+            raise ChatError("a host-scoped connector needs a host")
+        if scope == "session" and not session_id:
+            raise ChatError("a session-scoped connector needs a session")
+        env = str(payload.get("env") or "").strip() or _connector_env_name(name)
+        with self._lock:
+            items = list(self.config.get("connectors") or [])
+            existing = next((c for c in items
+                             if str(c.get("id")) == str(payload.get("id") or "")), None)
+            if existing is None:
+                existing = {"id": uuid.uuid4().hex[:10]}
+                items.append(existing)
+            existing.update({
+                "name": name, "env": env, "scope": scope,
+                "host_id": host_id if scope == "host" else "",
+                "session_id": session_id if scope == "session" else "",
+            })
+            if payload.get("value") not in (None, ""):
+                existing["value"] = str(payload.get("value"))
+            existing.setdefault("value", "")
+            self.config["connectors"] = items
+            config_mod.save_config(self.config)
+            return {"connectors": [self._public_connector(c) for c in items]}
+
+    def delete_connector(self, connector_id):
+        with self._lock:
+            items = [c for c in (self.config.get("connectors") or [])
+                     if str(c.get("id")) != str(connector_id)]
+            self.config["connectors"] = items
+            config_mod.save_config(self.config)
+            return {"connectors": [self._public_connector(c) for c in items]}
+
+    def connector_env(self, host_id, session_id=None):
+        """The secrets a session should see: global, then this host, then its own.
+
+        Later scopes win, so a session-scoped key overrides a host one, which
+        overrides a global one.
+        """
+        env = {}
+        with self._lock:
+            for connector in (self.config.get("connectors") or []):
+                scope = connector.get("scope") or "global"
+                if scope == "host" and connector.get("host_id") != host_id:
+                    continue
+                if scope == "session":
+                    if not session_id or connector.get("session_id") != session_id:
+                        continue
+                name, value = connector.get("env"), connector.get("value")
+                if name and value:
+                    env[str(name)] = str(value)
+        return env
+
     def set_ui_preferences(self, patch):
         """Persist UI preferences (theme, collapsed hosts, new-session options).
 
@@ -1678,7 +1784,15 @@ class Manager:
     # -- chat lifecycle ----------------------------------------------------
 
     def spawn_spec_for(self, chat, reconnect=False):
-        host = self.get_host(chat.host_id)
+        host = dict(self.get_host(chat.host_id))
+        # Connector secrets reach the session as environment variables, so a tool
+        # (or the shell) can use them without the key ever entering a prompt.
+        secret_env = self.connector_env(
+            chat.host_id, chat.mini_session_id or chat.resume_session)
+        if secret_env:
+            merged_env = dict(host.get("environment") or {})
+            merged_env.update(secret_env)
+            host["environment"] = merged_env
         resume = None
         if reconnect:
             resume = chat.mini_session_id or chat.resume_session
