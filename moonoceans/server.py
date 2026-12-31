@@ -331,6 +331,9 @@ class Handler(BaseHTTPRequestHandler):
             if action == "test":
                 self._send_json(200, self.manager.test_host(host_id))
                 return
+            if action == "reload":
+                self._send_json(200, self.manager.reload_host(host_id))
+                return
             if action == "install":
                 self._send_json(200, self.manager.install_host(host_id))
                 return

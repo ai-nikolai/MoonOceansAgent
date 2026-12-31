@@ -224,6 +224,7 @@ const api = {
   upsertHost: (payload) => api.request("/api/hosts", { method: "POST", body: payload }),
   deleteHost: (id) => api.request(`/api/hosts/${encodeURIComponent(id)}`, { method: "DELETE" }),
   testHost: (id) => api.request(`/api/hosts/${encodeURIComponent(id)}/test`, { method: "POST", body: {} }),
+  reloadHost: (id) => api.request(`/api/hosts/${encodeURIComponent(id)}/reload`, { method: "POST", body: {} }),
   installHost: (id) => api.request(`/api/hosts/${encodeURIComponent(id)}/install`, { method: "POST", body: {} }),
   sessions: (hostId) => api.request(`/api/hosts/${encodeURIComponent(hostId)}/sessions`),
   deleteSession: (hostId, sessionId) => api.request(`/api/hosts/${encodeURIComponent(hostId)}/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" }),
@@ -1592,8 +1593,16 @@ function renderPending() {
     const detail = req.shell_cmd
       ? `$ ${req.shell_cmd}`
       : (params ? JSON.stringify(params, null, 2) : (req.params_text || "{}"));
-    const risk = req.tier === "ask" && req.reason
-      ? `<div class="risk">Risky command — ${escapeHtml(req.reason)}</div>` : "";
+    // Say *why* it is asking. "Shell is enabled but this command is risky" and
+    // "ask-permission is on" look identical otherwise, and the first one reads
+    // like the session lost its settings.
+    const state = (store.chat && store.chat.state) || {};
+    let risk = "";
+    if (req.tier === "ask" && req.reason) {
+      risk = `<div class="risk">Shell is enabled for this session — this command still needs confirmation: ${escapeHtml(req.reason)}</div>`;
+    } else if (state.ask_permission) {
+      risk = `<div class="risk">Ask-permission is on for this session, so every tool call is confirmed here.</div>`;
+    }
     host.innerHTML = `<div class="pending-card" data-request="${escapeHtml(req.id)}">
       <div class="pending-title"><span class="pending-tag">Permission</span> Run <code>${escapeHtml(req.name || "tool")}</code>?</div>
       ${expiryHtml(req, "denies this call, keeping the current setting")}
@@ -2951,6 +2960,7 @@ function renderHostsModal() {
       <span class="spacer"></span>
       <button class="ghost-btn" data-modal-close>Close</button>
       <button class="ghost-btn" id="host-test">Test connection</button>
+      ${draft.kind === "ssh" ? `<button class="ghost-btn" id="host-reload" title="Drop the pooled SSH connection, re-probe and reload this host's sessions">Reload host</button>` : ""}
       ${draft.kind === "ssh" ? `<button class="ghost-btn" id="host-install">Install mini-code</button>` : ""}
       <button class="primary-btn" id="host-save">${isNew ? "Add host" : "Save host"}</button>
     </div>`, { wide: true });
@@ -3080,6 +3090,27 @@ function renderHostsModal() {
     }
     renderHostsModal();
   });
+  const reloadBtn = $("#host-reload");
+  if (reloadBtn) {
+    reloadBtn.addEventListener("click", async () => {
+      const id = draft.id;
+      if (!id) return;
+      ms.probe = { ok: true, detail: "Reloading the connection…" };
+      renderHostsModal();
+      try {
+        const result = await api.reloadHost(id);
+        ms.probe = {
+          ok: !!result.ok,
+          detail: `${result.detail || ""}${result.connection_closed ? " (connection dropped)" : ""}`
+            + (result.sessions !== undefined ? ` · ${result.sessions} session(s)` : ""),
+        };
+        refreshSessionsSafe();
+      } catch (err) {
+        ms.probe = { ok: false, detail: err.message };
+      }
+      renderHostsModal();
+    });
+  }
   const installBtn = $("#host-install");
   if (installBtn) {
     installBtn.addEventListener("click", async () => {

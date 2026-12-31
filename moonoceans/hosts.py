@@ -445,6 +445,48 @@ def _ssh_control_path(host):
     return os.path.join(base, f"moonoceans-ssh-{os.getuid()}-{digest}.sock")
 
 
+def close_ssh_control_master(host):
+    """Tear down the pooled SSH connection for ``host`` (the ControlMaster).
+
+    The multiplexed socket is what makes a host "reload" meaningful: closing it
+    forces the next ssh call to reconnect and re-authenticate. Returns True when
+    a master was asked to exit. Never raises.
+    """
+    target = str(host.get("ssh_target") or "").strip()
+    if not target:
+        return False
+    command = ["ssh", "-O", "exit", "-o", f"ControlPath={_ssh_control_path(host)}",
+               target]
+    port = host.get("port")
+    if port:
+        command += ["-p", str(int(port))]
+    identity = str(host.get("identity_file") or "").strip()
+    if identity:
+        command += ["-i", os.path.expanduser(identity)]
+    try:
+        subprocess.run(command, capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return True
+
+
+def reload_host_connection(host, config, timeout=30):
+    """Reload a host: drop the pooled SSH connection and re-probe it.
+
+    Sessions are reloaded by the caller (list_host_sessions); this only refreshes
+    the connection and the cached remote spec so the next call really starts
+    fresh.
+    """
+    closed = False
+    if (host or {}).get("kind") == "ssh":
+        closed = close_ssh_control_master(host)
+    clear_remote_cache((host or {}).get("id"))
+    probe = probe_host(host, config, timeout=timeout)
+    return {"ok": bool(probe.get("ok")), "detail": probe.get("detail") or "",
+            "command": probe.get("command") or "",
+            "connection_closed": bool(closed)}
+
+
 def ssh_base_command(host):
     target = str(host.get("ssh_target") or "").strip()
     if not target:

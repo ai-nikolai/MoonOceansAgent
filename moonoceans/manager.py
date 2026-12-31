@@ -1546,6 +1546,23 @@ class Manager:
                 self.close_chat(chat.id)
         hosts_mod.clear_remote_cache()
 
+    def reload_host(self, host_id):
+        """Reload a host: drop the pooled SSH connection, re-probe, reload sessions.
+
+        A live session on that host keeps running - only the connection and the
+        session list are refreshed.
+        """
+        host = self.get_host(host_id)
+        result = hosts_mod.reload_host_connection(host, self.config)
+        try:
+            sessions = self.list_sessions(host_id)
+            result["sessions"] = len(sessions)
+        except Exception as exc:  # noqa: BLE001 - reported to the UI
+            result["ok"] = False
+            result["detail"] = (result.get("detail")
+                                or f"could not reload sessions: {exc}")
+        return result
+
     def test_host(self, host_id):
         host = self.get_host(host_id)
         return hosts_mod.probe_host(host, self.config)
