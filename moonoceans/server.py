@@ -226,7 +226,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(200, {"connectors": self.manager.connectors_public()})
             return
         if path == "/api/sessions/overview":
-            self._send_json(200, self.manager.sessions_overview())
+            chat_id = (query.get("chat") or [""])[0] or None
+            self._send_json(200, self.manager.sessions_overview(chat_id))
             return
         if path == "/api/ssh/pending":
             self._send_json(200, {

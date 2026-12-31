@@ -54,12 +54,12 @@ fast web UI served from your own machine and shown in a native window.
   tracking and scratchpad, each with a plain-language description and strategy
   explanations. Saving settings while a turn is running pauses mini-code at the
   next safe boundary, applies the changes, and resumes the turn.
-- **Super Mode** — a toggle in the session list. Off (the default) the list is
-  exactly the per-host one: each host's non-archived sessions under its own
-  group. On, a **Super Mode** section adds every session from every host, from
-  a local index (session id, title, workdir, time — never a transcript) that is
-  mirrored whenever a host's sessions are listed; a host that is offline still
-  shows its last known sessions, and opening one resumes it on its own host.
+- **Super Mode** — a per-session choice, made when you create the session (and
+  fixed for its lifetime): a **Super Mode** session, on a local host, also lists
+  the sessions of *every* host in a Super Mode section of the sidebar, from a
+  local index (id, title, workdir, time — never a transcript) that is mirrored
+  whenever a host's sessions are listed. A normal session — and any session on
+  an SSH host — keeps the plain per-host list.
 - **Connectors** — a store for service API keys (Hugging Face, GitHub, …), each
   scoped **global**, to a **host**, or to **one session**. The effective key is
   passed to that session as an environment variable (`HF_TOKEN`,

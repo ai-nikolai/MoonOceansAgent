@@ -280,6 +280,7 @@ class Chat:
             "title": self.title or "New session",
             "workdir": self.workdir,
             "options": _public_options(self.options),
+            "super_mode": self.super_mode(),
             "created_at": self.created_at,
             "state": copy.deepcopy(self.state),
             "transcript": list(self.transcript),
@@ -296,6 +297,20 @@ class Chat:
             "version": self._version,
             "closed": self.closed,
         }
+
+    def super_mode(self):
+        """Whether this session sees every host's sessions.
+
+        Chosen when the session is created and not changeable afterwards; only a
+        session on a local host can be a Super Mode one.
+        """
+        if not self.options.get("super_mode"):
+            return False
+        try:
+            host = self.manager.get_host(self.host_id)
+        except Exception:
+            return False
+        return (host or {}).get("kind") == "local"
 
     def snapshot(self):
         with self.lock:
@@ -1078,22 +1093,22 @@ class Manager:
             except OSError:
                 pass
 
-    def sessions_overview(self):
-        """Every host's indexed sessions - only in Super Mode.
+    def sessions_overview(self, chat_id=None):
+        """Every host's indexed sessions - for a Super Mode session only.
 
-        ``superMode`` off (the default) keeps the sidebar exactly as it always
-        was: the sessions of each host, in that host's own group. ``superMode``
-        on adds the cross-host section listing every indexed session.
+        A normal session (and no session at all) gets nothing extra: the sidebar
+        is the per-host one. A session created in Super Mode - a local-host
+        session with that flag in its options - adds the cross-host section.
         """
-        with self._lock:
-            ui = self.config.get("ui") or {}
-            # ``sessionOverview == "all"`` is the earlier spelling of the same
-            # choice, still honoured so an existing config keeps working.
-            super_mode = bool(ui.get("superMode")) or ui.get("sessionOverview") == "all"
-            hosts = {h["id"]: config_mod.public_host(h)
-                     for h in self.config.get("hosts", [])}
+        super_mode = False
+        if chat_id:
+            chat = self.chats.get(str(chat_id))
+            super_mode = bool(chat and chat.super_mode())
         if not super_mode:
             return {"scope": "none", "hosts": []}
+        with self._lock:
+            hosts = {h["id"]: config_mod.public_host(h)
+                     for h in self.config.get("hosts", [])}
         index = self._read_sessions_index()
         rows = []
         for host_id, payload in index.items():
@@ -1906,7 +1921,7 @@ class Manager:
         options = payload.get("options")
         if not isinstance(options, dict):
             options = {}
-        allowed_bool = ("ask_permission", "sudo", "enable_shell",
+        allowed_bool = ("super_mode", "ask_permission", "sudo", "enable_shell",
                         "full_file_access", "plan",
                         "enable_subagents", "background",
                         "dynamic_todo_tracking", "auto_mode", "scratchpad",
@@ -1921,6 +1936,12 @@ class Manager:
             cleaned["max_tokens"] = options.get("max_tokens")
         resume = str(payload.get("resume_session_id")
                      or payload.get("session_id") or "").strip() or None
+        if resume and "super_mode" not in cleaned:
+            # Super Mode is chosen once, at creation: a resumed session keeps it
+            # from its own record (the UI sends no options when it reattaches).
+            record = self.session_record(host_id, resume) or {}
+            if (record.get("options") or {}).get("super_mode"):
+                cleaned["super_mode"] = True
         if resume:
             # Reattach to an already-running live chat instead of spawning a
             # second mini-code process for the same saved session.

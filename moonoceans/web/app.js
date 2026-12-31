@@ -341,7 +341,7 @@ function cacheEls() {
   for (const id of [
     "app", "sidebar", "sidebar-close", "sidebar-open", "sidebar-scrim",
     "new-chat-btn", "hosts-btn", "refresh-sessions", "archived-btn",
-    "archived-count", "sessions-list", "super-mode-btn", "settings-btn", "providers-btn", "connectors-btn", "about-btn", "app-version",
+    "archived-count", "sessions-list", "super-mode-badge", "settings-btn", "providers-btn", "connectors-btn", "about-btn", "app-version",
     "brand-home", "home-view", "chat-pane",
     "chat-title", "chat-meta", "context-meter", "context-fill",
     "context-percent", "drawer-toggle",
@@ -632,23 +632,24 @@ function toggleHostGroup(hostId) {
 // The global overview: sessions from every host, read from the index the
 // manager mirrors (metadata only) so a host that is offline still shows up.
 async function loadOverview() {
-  try {
-    store.overview = await api.request("/api/sessions/overview");
-  } catch { store.overview = { scope: "none", hosts: [] }; }
-  store.superMode = store.overview.scope === "all";
-  const button = els["super-mode-btn"];
-  if (button) {
-    button.classList.toggle("active", store.superMode);
-    button.setAttribute("aria-pressed", store.superMode ? "true" : "false");
-    button.title = store.superMode
-      ? "Super Mode is on: sessions from every host are listed"
-      : "Super Mode: also list sessions from every other host";
+  const chat = store.chat;
+  store.superMode = !!(chat && chat.super_mode);
+  const badge = els["super-mode-badge"];
+  if (badge) badge.classList.toggle("hidden", !store.superMode);
+  if (!store.superMode || !chat) {
+    store.overview = { scope: "none", hosts: [] };
+    renderSessions();
+    return;
   }
+  try {
+    store.overview = await api.request(`/api/sessions/overview?chat=${encodeURIComponent(chat.id)}`);
+  } catch { store.overview = { scope: "none", hosts: [] }; }
   renderSessions();
 }
 
 function overviewHtml() {
   if (!store.superMode) return "";
+  // the section is what Super Mode adds: every host's sessions in one list
   const archivedMap = archivedSessionMap();
   const rows = ((store.overview && store.overview.hosts) || [])
     .filter((row) => !archivedMap.has(archivedSessionKey(row.host_id, row.id)));
@@ -1957,6 +1958,7 @@ function openNewChatModal(prefill = {}) {
       <span class="field-label">Session options</span>
       <div class="toggle-grid">
         ${toggleDefs.map(([key, label, hint]) => `<label class="toggle"><input type="checkbox" data-opt="${key}" ${options[key] ? "checked" : ""}><span>${escapeHtml(label)}<small>${escapeHtml(hint)}</small></span></label>`).join("")}
+        ${host.kind === "local" ? `<label class="toggle"><input type="checkbox" data-opt="super_mode" ${options.super_mode ? "checked" : ""}><span>Super Mode<small>See sessions on every host. Chosen now and fixed for the life of this session.</small></span></label>` : ""}
       </div>
     </div>
     <details class="modal-section">
@@ -3143,6 +3145,7 @@ function applySnapshot(snapshot) {
   }
   renderAll({ scroll: true });
   restoreDraft(snapshot);            // and the new one brings its own
+  loadOverview();                    // Super Mode is a property of the session
 }
 
 async function attachSnapshot(snapshot) {
@@ -4060,162 +4063,6 @@ function bindEvents() {
   els["theme-toggle"].addEventListener("click", () => openAppearanceModal());
   els["about-btn"].addEventListener("click", () => openAboutModal());
   els["connectors-btn"].addEventListener("click", () => openConnectorsModal());
-  els["super-mode-btn"].addEventListener("click", async () => {
-    store.superMode = !store.superMode;
-    store.overview = { scope: store.superMode ? "all" : "none", hosts: store.overview.hosts || [] };
-    renderSessions();
-    try { await api.preferences({ ui: { superMode: store.superMode } }); } catch { /* keep the UI choice */ }
-    loadOverview();
-  });
-  els["manual-continue"].addEventListener("click", () => {
-    if (!store.chat || store.chat.busy) return;
-    sendPromptText("continue");
-  });
-  els["drawer-toggle"].addEventListener("click", () => {
-    if (!store.chat) return;
-    if (!store.drawerOpen) store.drawerTab = "overview";
-    store.drawerOpen = !store.drawerOpen;
-    updateRefreshTimer();
-    renderDrawer();
-  });
-  els["drawer-close"].addEventListener("click", () => {
-    store.drawerOpen = false;
-    updateRefreshTimer();
-    renderDrawer();
-  });
-  els["drawer-refresh"].addEventListener("click", () => refreshStateSilent());
-  els["drawer-tabs"].addEventListener("click", (e) => {
-    const tab = e.target.closest("[data-tab]");
-    if (!tab) return;
-    store.drawerTab = tab.dataset.tab;
-    if (tab.dataset.tab !== "overview") refreshStateSilent();
-    renderDrawer();
-  });
-  els["sidebar-close"].addEventListener("click", closeSidebar);
-  els["sidebar-open"].addEventListener("click", openSidebar);
-  els["sidebar-scrim"].addEventListener("click", closeSidebar);
-  els["sessions-list"].addEventListener("click", (e) => {
-    if (e.target.closest("[data-open-archived]")) {
-      openArchivedModal();
-      return;
-    }
-    const archiveBtn = e.target.closest("[data-archive-session]");
-    if (archiveBtn) {
-      const hostId = archiveBtn.dataset.archiveHost;
-      const session = hostSessions(hostId).find((s) => s.id === archiveBtn.dataset.archiveSession);
-      if (session) archiveSession(session, hostId);
-      return;
-    }
-    const exportBtn = e.target.closest("[data-export-session]");
-    if (exportBtn) {
-      const hostId = exportBtn.dataset.exportHost;
-      const session = hostSessions(hostId).find((s) => s.id === exportBtn.dataset.exportSession);
-      if (session) openExportSessionModal(session, hostId);
-      return;
-    }
-    const deleteBtn = e.target.closest("[data-delete-session]");
-    if (deleteBtn) {
-      const hostId = deleteBtn.dataset.deleteHost;
-      const session = hostSessions(hostId).find((s) => s.id === deleteBtn.dataset.deleteSession);
-      if (session) confirmDeleteSession(session, hostId);
-      return;
-    }
-    const toggle = e.target.closest("[data-toggle-host]");
-    if (toggle) {
-      toggleHostGroup(toggle.dataset.toggleHost);
-      return;
-    }
-    const over = e.target.closest("[data-overview-session]");
-    if (over) {
-      resumeSession({ id: over.dataset.overviewSession, host_id: over.dataset.overviewHost }, over.dataset.overviewHost);
-      return;
-    }
-    const item = e.target.closest("[data-session-id]");
-    if (!item) return;
-    const hostId = item.dataset.hostId;
-    const session = hostSessions(hostId).find((s) => s.id === item.dataset.sessionId);
-    resumeSession(session, hostId);
-  });
-  els["transcript"].addEventListener("click", (e) => {
-    const suggest = e.target.closest("[data-suggest]");
-    if (suggest) {
-      els["composer-input"].value = suggest.dataset.suggest;
-      autoGrowInput(); renderComposer(); els["composer-input"].focus();
-      return;
-    }
-    if (e.target.closest('[data-action="new-chat"]')) { openNewChatModal(); return; }
-    const copy = e.target.closest(".copy-code");
-    if (copy) {
-      const code = copy.parentElement.querySelector("code");
-      copyText(code ? code.textContent : "");
-      return;
-    }
-    const toggle = e.target.closest("[data-tool-toggle]");
-    if (toggle) {
-      const callId = toggle.dataset.toolToggle;
-      if (store.openTools.has(callId)) store.openTools.delete(callId);
-      else store.openTools.add(callId);
-      const card = toggle.closest(".tool-card");
-      if (card) card.classList.toggle("open");
-    }
-  });
-  // Queue: drag a row to reorder what runs next; the ✕ drops one entry.
-  let queueDragId = null;
-  const queueIds = () => $$(".queue-item", els["queue-host"])
-    .map((node) => node.dataset.queueId).filter(Boolean);
-  const applyQueue = (result) => {
-    if (store.chat && result && Array.isArray(result.queued)) {
-      store.chat.queued = result.queued;
-      renderQueue();
-    }
-  };
-  const finishQueueDrag = () => {
-    const dragged = els["queue-host"].querySelector(".queue-item.dragging");
-    if (dragged) dragged.classList.remove("dragging");
-    if (!queueDragId) return;
-    queueDragId = null;
-    const ids = queueIds();
-    const current = ((store.chat && store.chat.queued) || []).map((item) => item.id);
-    if (!ids.length || ids.join(",") === current.join(",")) return;
-    if (!store.chat) return;
-    api.queueReorder(store.chat.id, ids).then(applyQueue).catch(() => renderQueue());
-  };
-  els["queue-host"].addEventListener("dragstart", (event) => {
-    const item = event.target.closest(".queue-item");
-    if (!item) return;
-    queueDragId = item.dataset.queueId;
-    item.classList.add("dragging");
-    if (event.dataTransfer) {
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", queueDragId || "");
-    }
-  });
-  els["queue-host"].addEventListener("dragover", (event) => {
-    const over = event.target.closest(".queue-item");
-    if (!over || !queueDragId) return;
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-    if (over.dataset.queueId === queueDragId) return;
-    const dragged = els["queue-host"].querySelector(".queue-item.dragging");
-    if (!dragged) return;
-    const box = over.getBoundingClientRect();
-    const below = (event.clientY - box.top) > box.height / 2;
-    over.parentElement.insertBefore(dragged, below ? over.nextSibling : over);
-  });
-  els["queue-host"].addEventListener("drop", (event) => {
-    event.preventDefault();
-    finishQueueDrag();
-  });
-  els["queue-host"].addEventListener("dragend", () => finishQueueDrag());
-  els["queue-host"].addEventListener("click", (event) => {
-    const button = event.target.closest("[data-queue-cancel]");
-    if (!button || !store.chat) return;
-    const itemId = button.dataset.queueCancel;
-    if (!itemId) return;
-    button.disabled = true;
-    api.queueCancel(store.chat.id, itemId).then(applyQueue)
-      .catch((err) => { button.disabled = false; toast(err.message, "error"); });
-  });
   els["transcript"].addEventListener("scroll", () => {
     const t = els["transcript"];
     store.transcriptScrollTop = t.scrollTop;
