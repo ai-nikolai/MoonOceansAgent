@@ -494,7 +494,7 @@ async function openConnectorsModal() {
       ? connectors.map((c) => `<div class="connector-row" data-connector="${escapeHtml(c.id)}">
           <div class="connector-main">
             <div class="connector-name">${escapeHtml(c.name)} <span class="connector-scope">${escapeHtml(scopeLabel(c))}</span></div>
-            <div class="connector-meta"><code>${escapeHtml(c.env)}</code> ${c.set ? escapeHtml(c.hint) : "<em>no value set</em>"}</div>
+            <div class="connector-meta"><code>${escapeHtml(c.env)}</code> ${c.source === "command" ? "from command" : (c.set ? escapeHtml(c.hint) : "<em>no value set</em>")}</div>
           </div>
           <button class="ghost-btn" data-connector-delete="${escapeHtml(c.id)}" title="Delete this connector">Delete</button>
         </div>`).join("")
@@ -507,7 +507,14 @@ async function openConnectorsModal() {
           <label>Name<input class="input" id="conn-name" placeholder="Hugging Face" autocomplete="off"></label>
           <label>Env var<input class="input" id="conn-env" placeholder="HF_TOKEN (auto)" autocomplete="off"></label>
         </div>
-        <label>Key<input class="input" id="conn-value" type="password" placeholder="hf_…" autocomplete="off"></label>
+        <div class="form-row">
+          <label>Source<select class="input" id="conn-source">
+            <option value="stored">Stored key (macOS Keychain)</option>
+            <option value="command">Command (e.g. gh auth token)</option>
+          </select></label>
+          <label id="conn-value-wrap">Key<input class="input" id="conn-value" type="password" placeholder="hf_…" autocomplete="off"></label>
+          <label id="conn-command-wrap" class="hidden">Command<input class="input" id="conn-command" placeholder="gh auth token" autocomplete="off"></label>
+        </div>
         <div class="form-row">
           <label>Scope<select class="input" id="conn-scope">
             <option value="global">Global (every session)</option>
@@ -534,6 +541,16 @@ async function openConnectorsModal() {
     };
     scope.addEventListener("change", syncScope);
     syncScope();
+    const source = $("#conn-source");
+    if (source) {
+      const syncSource = () => {
+        const command = source.value === "command";
+        $("#conn-command-wrap").classList.toggle("hidden", !command);
+        $("#conn-value-wrap").classList.toggle("hidden", command);
+      };
+      source.addEventListener("change", syncSource);
+      syncSource();
+    }
 
     for (const button of $$("[data-connector-delete]", els["modal"])) {
       button.addEventListener("click", async () => {
@@ -542,10 +559,12 @@ async function openConnectorsModal() {
       });
     }
     $("#conn-save").addEventListener("click", async () => {
+      const source = $("#conn-source") ? $("#conn-source").value : "stored";
       const payload = {
         name: $("#conn-name").value.trim(),
         env: $("#conn-env").value.trim(),
-        value: $("#conn-value").value,
+        value: source === "stored" ? $("#conn-value").value : "",
+        command: source === "command" ? $("#conn-command").value.trim() : "",
         scope: scope.value,
         host_id: scope.value === "host" ? $("#conn-host").value : "",
         session_id: scope.value === "session" ? $("#conn-session").value.trim() : "",

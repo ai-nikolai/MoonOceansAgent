@@ -14,6 +14,8 @@ import concurrent.futures
 import copy
 import json
 import os
+import shlex
+import subprocess
 import queue
 import re
 import threading
@@ -99,6 +101,30 @@ _CONNECTOR_ENV_NAMES = {
     "npm": "NPM_TOKEN", "pypi": "PYPI_API_TOKEN",
     "docker": "DOCKER_TOKEN", "aws": "AWS_SESSION_TOKEN",
 }
+
+
+#: ``command`` connectors (e.g. ``gh auth token``): output cached briefly so a
+#: spawn does not shell out once per connector, and refreshed for the next one.
+_COMMAND_SECRET_CACHE = {}
+_COMMAND_SECRET_TTL = 60.0
+
+
+def _connector_command_value(command):
+    """Run a connector's command and return its stdout (cached, best effort)."""
+    command = str(command or "").strip()
+    if not command:
+        return ""
+    cached = _COMMAND_SECRET_CACHE.get(command)
+    if cached and (time.time() - cached[1]) < _COMMAND_SECRET_TTL:
+        return cached[0]
+    try:
+        done = subprocess.run(shlex.split(command), capture_output=True,
+                              text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return ""
+    value = (done.stdout or "").strip() if done.returncode == 0 else ""
+    _COMMAND_SECRET_CACHE[command] = (value, time.time())
+    return value
 
 
 def _connector_env_name(name):
@@ -1225,7 +1251,15 @@ class Manager:
     # -- connectors: scoped secrets ---------------------------------------
 
     def _connector_value(self, connector):
-        """The connector's secret: the OS store first, else the config value."""
+        """The connector's secret.
+
+        A ``command`` connector (e.g. ``gh auth token``) is asked first: nothing
+        is stored, the token rotates with the tool that owns it. Otherwise the
+        OS keystore, then a legacy plaintext value from the config.
+        """
+        command = str(connector.get("command") or "").strip()
+        if command:
+            return _connector_command_value(command)
         stored = secrets_mod.load(connector.get("id"))
         if stored:
             return stored
@@ -1249,6 +1283,8 @@ class Manager:
             "host_id": connector.get("host_id") or "",
             "session_id": connector.get("session_id") or "",
             "set": bool(value),
+            "source": ("command" if str(connector.get("command") or "").strip()
+                       else "stored"),
             "hint": (value[:4] + "…" + value[-2:]) if len(value) > 8 else ("••••" if value else ""),
         }
 
@@ -1281,6 +1317,12 @@ class Manager:
             if existing is None:
                 existing = {"id": uuid.uuid4().hex[:10]}
                 items.append(existing)
+            command = str(payload.get("command") or "").strip()
+            if command:
+                existing["command"] = command
+                existing.pop("value", None)
+            elif "command" in payload and not command:
+                existing.pop("command", None)
             existing.update({
                 "name": name, "env": env, "scope": scope,
                 "host_id": host_id if scope == "host" else "",
@@ -1949,6 +1991,14 @@ class Manager:
         else:
             resume = chat.resume_session
         options = copy.deepcopy(chat.options)
+        # The model key goes in the environment, not on the command line: an
+        # argv secret is visible to every process listing (`ps`) for as long as
+        # the worker lives. mini-code reads MINI_CODE_API_KEY.
+        api_key = options.pop("api_key", None)
+        if api_key:
+            env_with_key = dict(host.get("environment") or {})
+            env_with_key.setdefault("MINI_CODE_API_KEY", str(api_key))
+            host["environment"] = env_with_key
         return hosts_mod.spawn_spec(
             host, self.config, workdir=chat.workdir,
             resume_session=resume, options=options)
