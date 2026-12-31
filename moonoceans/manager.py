@@ -24,6 +24,7 @@ from collections import deque
 from . import __version__
 from . import config as config_mod
 from . import hosts as hosts_mod
+from . import secrets as secrets_mod
 from .protocol import ProtocolConnection, TransportError
 
 
@@ -1223,9 +1224,23 @@ class Manager:
 
     # -- connectors: scoped secrets ---------------------------------------
 
-    @staticmethod
-    def _public_connector(connector):
-        value = str(connector.get("value") or "")
+    def _connector_value(self, connector):
+        """The connector's secret: the OS store first, else the config value."""
+        stored = secrets_mod.load(connector.get("id"))
+        if stored:
+            return stored
+        return str(connector.get("value") or "")
+
+    def _migrate_connector_secret(self, connector):
+        """Move a plaintext value out of the config into the OS store, once."""
+        plaintext = str(connector.get("value") or "")
+        if not plaintext or secrets_mod.backend() == "file":
+            return
+        if secrets_mod.store(connector.get("id"), plaintext):
+            connector.pop("value", None)
+
+    def _public_connector(self, connector):
+        value = self._connector_value(connector)
         return {
             "id": connector.get("id"),
             "name": connector.get("name") or "",
@@ -1271,14 +1286,19 @@ class Manager:
                 "host_id": host_id if scope == "host" else "",
                 "session_id": session_id if scope == "session" else "",
             })
-            if payload.get("value") not in (None, ""):
-                existing["value"] = str(payload.get("value"))
+            value = payload.get("value")
+            if value not in (None, ""):
+                if secrets_mod.store(existing["id"], str(value)):
+                    existing.pop("value", None)      # never keep it in the file
+                else:
+                    existing["value"] = str(value)
             existing.setdefault("value", "")
             self.config["connectors"] = items
             config_mod.save_config(self.config)
             return {"connectors": [self._public_connector(c) for c in items]}
 
     def delete_connector(self, connector_id):
+        secrets_mod.delete(connector_id)
         with self._lock:
             items = [c for c in (self.config.get("connectors") or [])
                      if str(c.get("id")) != str(connector_id)]
@@ -1301,7 +1321,8 @@ class Manager:
                 if scope == "session":
                     if not session_id or connector.get("session_id") != session_id:
                         continue
-                name, value = connector.get("env"), connector.get("value")
+                self._migrate_connector_secret(connector)
+                name, value = connector.get("env"), self._connector_value(connector)
                 if name and value:
                     env[str(name)] = str(value)
         return env
