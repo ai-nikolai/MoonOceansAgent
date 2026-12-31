@@ -1778,13 +1778,22 @@ function renderDrawerTodos(state) {
 }
 
 function renderDrawerSkills(chat, state) {
-  if (!state.skills_enabled) {
-    return `<div class="empty-drawer">Skills are off for this session. Enable <strong>Skills</strong> in <strong>New session</strong> or <strong>Session settings</strong> so the agent can build and use <code>.mini</code> skills.</div>`;
-  }
+  // Show what is on disk either way: a skill the agent wrote is real state, and
+  // hiding it behind "skills are off" is why a freshly built skill seemed to
+  // vanish. The banner explains that the agent will not *use* it until enabled.
   const skills = Array.isArray(state.skills) ? state.skills : [];
+  if (!state.skills_enabled) {
+    const banner = `<div class="empty-drawer">Skills are off for this session, so the agent will not use them. Enable <strong>Skills</strong> in <strong>New session</strong> or <strong>Session settings</strong>.</div>`;
+    if (!skills.length) return banner;
+    return banner + skillsHtml(skills);
+  }
   if (!skills.length) {
     return `<div class="empty-drawer">No skills available yet. Ask the agent to create one; skills live in <code>.mini</code> inside the working directory.</div>`;
   }
+  return skillsHtml(skills);
+}
+
+function skillsHtml(skills) {
   return `<div class="dcard">
     <div class="dcard-title">${skills.length} available skill${skills.length === 1 ? "" : "s"}</div>
     ${skills.map((item) => `<div class="skill-item">
