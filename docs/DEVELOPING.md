@@ -18,10 +18,10 @@ overwrites — the state you actually work with:
 | --- | --- | --- |
 | mini-code sessions | `~/.cache/mini/sessions` | `~/.cache/mini-dev/sessions` |
 | per-project agent dir | `<project>/.mini` | `<project>/.mini-dev` |
-| SuperAgent config | `~/.config/moonoceans` | `./.dev/home` |
-| SuperAgent cache (session index, records) | `~/.cache/moonoceans` | `./.dev/cache` |
+| MoonOceans Agent config | `~/.config/moonoceans` | `./.dev/home` |
+| MoonOceans Agent cache (session index, records) | `~/.cache/moonoceans` | `./.dev/cache` |
 
-How: `MOONOCEANS_HOME` / `MOONOCEANS_CACHE` for SuperAgent, and
+How: `MOONOCEANS_HOME` / `MOONOCEANS_CACHE` for MoonOceans Agent, and
 `MINI_CODE_SESSION_NAMESPACE=dev` which mini-code inherits and turns into its
 `--session-namespace dev` (that is what redirects both the session cache and the
 project's `.mini` directory). `PYTHONPATH` is set to the checkpoint so the

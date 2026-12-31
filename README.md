@@ -13,7 +13,7 @@
 </p>
 
 A minimal, local-first desktop app for [mini-code](../mini-code-cli). MoonOceans Agent
-(formerly SuperAgent) wraps mini-code's headless NDJSON protocol (`mini-code --protocol`) in a quiet,
+wraps mini-code's headless NDJSON protocol (`mini-code --protocol`) in a quiet,
 fast web UI served from your own machine and shown in a native window.
 
 ## Screenshots
@@ -33,7 +33,7 @@ fast web UI served from your own machine and shown in a native window.
 - **Minimal Python dependencies** — stdlib HTTP/SSE server + vanilla
   HTML/CSS/JS UI, plus a pinned `mini-code-cli` runtime installed from PyPI so
   `pip install moonoceans` works without a separate mini-code install.
-- **Native window, not a browser tab** — on macOS SuperAgent compiles a tiny
+- **Native window, not a browser tab** — on macOS MoonOceans Agent compiles a tiny
   cached `WKWebView` shell with the system Swift toolchain; `pywebview` and a
   standalone Chromium `--app` window are supported as alternatives.
 - **Local and remote hosts** — every conversation is a mini-code process
@@ -41,12 +41,12 @@ fast web UI served from your own machine and shown in a native window.
   tools, permissions and files live on the host that owns the project. SSH
   hosts can authenticate with keys/agent or a saved password/passphrase
   (handled through `SSH_ASKPASS`, never returned to the browser).
-- **Home and combined settings** — click **SuperAgent** in the top-left to
+- **Home and combined settings** — click **MoonOceans Agent** in the top-left to
   open the home page: a settings hub with entries for session settings, model
   providers, hosts & SSH, updates and appearance, plus a summary of the active
   session.
 - **Automatic reconnect** — if a local process crashes or an SSH connection
-  drops, SuperAgent restarts it with `--restore-session <id>` and restores the
+  drops, MoonOceans Agent restarts it with `--restore-session <id>` and restores the
   transcript from mini-code's persisted session.
 - **Full session settings** — every mini-code setting in one menu: model and
   connection, generation limits, plan strategy and verification/nudge options,
@@ -113,9 +113,9 @@ fast web UI served from your own machine and shown in a native window.
 
 - Python **3.10+**.
 - mini-code (`mini-code-cli`) for local or remote sessions.
-  - SuperAgent pins the released `mini-code-cli` version in `pyproject.toml`
+  - MoonOceans Agent pins the released `mini-code-cli` version in `pyproject.toml`
     and installs it as a normal dependency; local sessions use that package.
-  - If you keep this repository next to `mini-code-cli/`, SuperAgent detects
+  - If you keep this repository next to `mini-code-cli/`, MoonOceans Agent detects
     the sibling checkout automatically for development; you can also point it
     at a checkout with `MINI_CODE_PATH=/path/to/mini-code-cli` or a host's
     `mini_code_source`.
@@ -123,7 +123,7 @@ fast web UI served from your own machine and shown in a native window.
     **Install mini-code** button (which builds a zipapp from the local checkout
     or the installed pinned package).
 - macOS: Xcode Command Line Tools (for `swiftc`) to build the native window. If
-  `swiftc` is unavailable, SuperAgent falls back to `pywebview` (optional
+  `swiftc` is unavailable, MoonOceans Agent falls back to `pywebview` (optional
   extra), a Chromium `--app` window, or the default browser.
 
 ## Install with curl (single-file command)
@@ -166,7 +166,7 @@ release at https://github.com/ai-nikolai/MoonOceansAgent/releases/latest:
   `./install-desktop.sh` to add the app menu entry + icon) or
   `MoonOceans-<version>-linux-x86_64.deb`.
 - **Windows** — `MoonOceans-<version>-windows-x64.zip`; unzip and run
-  `SuperAgent.exe` (icon embedded in the executable).
+  `moonoceans-windows-x64.exe` (icon embedded in the executable).
 
 Every release also publishes `SHA256SUMS.txt` for verifying downloads.
 
@@ -196,9 +196,8 @@ Windows SmartScreen verification requires an Authenticode certificate
 
 ## Install from PyPI
 
-The PyPI distribution is named **`moonoceans`** (the `moonoceans`
-name on PyPI has a pending PEP 541 release request); it installs the
-`moonoceans` command:
+The PyPI distribution is named **`moonoceans`**; it installs the `moonoceans`
+command:
 
 ```bash
 pipx install moonoceans
@@ -217,7 +216,7 @@ scripts/dev.sh
 ```
 
 `scripts/dev.sh` runs the checkout against a throwaway environment — sessions in
-`~/.cache/mini-dev`, SuperAgent state in `./.dev`, a per-project `.mini-dev` — so a
+`~/.cache/mini-dev`, MoonOceans Agent state in `./.dev`, a per-project `.mini-dev` — so a
 dev session never shows up in your real session list and never overwrites your
 settings. See [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
@@ -328,7 +327,7 @@ Add a host from the **Hosts** panel (gear icon next to the host picker):
 - **SSH target**: `user@host` or an `~/.ssh/config` alias.
 - **Port / identity file / extra ssh options** (e.g. `-o ProxyJump=bastion`).
 - **SSH password / key passphrase**: optional; stored locally in `config.json`
-  (mode 0600) and supplied to `ssh` via SuperAgent's `SSH_ASKPASS` helper.
+  (mode 0600) and supplied to `ssh` via MoonOceans Agent's `SSH_ASKPASS` helper.
   Leave it blank to use keys/the ssh agent.
 - **Working directory**: a path on the remote machine (used as
   `--allowed-dir`). `~/...` is resolved on the remote side.
@@ -336,7 +335,7 @@ Add a host from the **Hosts** panel (gear icon next to the host picker):
   `python3`, `python3.13`, ...).
 - **mini-code command override**: leave blank for auto-detection.
 
-SuperAgent uses the system `ssh` client with `ConnectTimeout=10`,
+MoonOceans Agent uses the system `ssh` client with `ConnectTimeout=10`,
 `ServerAliveInterval=15`/`ServerAliveCountMax=3`,
 `StrictHostKeyChecking=accept-new` and a shared `ControlMaster` socket
 (`ControlPath` in `/tmp`), so multiple sessions to one host reuse a single
@@ -355,7 +354,7 @@ runtime dependencies, so this is all the remote host needs besides Python 3.
 **Test connection** verifies SSH, the working directory and that mini-code
 starts. When ssh asks for a password, key passphrase, or an interactive
 challenge (OTP/2FA/keyboard-interactive), a dynamic **SSH authentication**
-prompt appears in SuperAgent; you can optionally remember the password for
+prompt appears in MoonOceans Agent; you can optionally remember the password for
 that host. If the server rejects authentication, the error also notes whether
 a password is saved for the host.
 
@@ -374,7 +373,7 @@ session with `--restore-session`.
 Environment variables for a host (e.g. `MINI_CODE_API_KEY`) live in
 `~/.config/moonoceans/config.json` under the host's `environment` mapping;
 they are exported on the remote command line / passed in the local process
-environment and are not returned by the API. By default SuperAgent also
+environment and are not returned by the API. By default MoonOceans Agent also
 augments `PATH` with common tool locations (`~/.local/bin`, `~/.cargo/bin`,
 `/opt/homebrew/bin`, `/usr/local/bin`, `/opt/local/bin`, etc.) for both local
 and SSH sessions, so GUI-launched apps can find tools like git, node and
@@ -387,7 +386,7 @@ moonoceans/
   __main__.py    CLI: starts the local server and the native shell
   config.py      ~/.config/moonoceans/config.json (hosts, providers, preferences,
                  last session, UI preferences) + ~/.cache/moonoceans/sessions/
-                 (one JSON record per session SuperAgent opened)
+                 (one JSON record per session MoonOceans Agent opened)
   hosts.py       local / SSH spawn specs, SSH probe + ControlMaster options,
                  remote zero-dependency zipapp builder/uploader, session list
   protocol.py    NDJSON ProtocolConnection over a subprocess
@@ -428,7 +427,7 @@ docs/screenshots/ real UI screenshots used in this README
 ## Tests
 
 ```bash
-cd SuperAgent
+cd MoonOceans Agent
 python3.12 -m unittest discover -s tests -v
 ```
 

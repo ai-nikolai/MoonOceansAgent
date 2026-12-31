@@ -81,8 +81,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def _authorised(self, query):
         supplied = (self.headers.get("X-MoonOceans-Token")
-                    # Pre-rename pages/webviews still send the old header.
-                    or self.headers.get("X-SuperAgent-Token")
                     or (query.get("token") or [""])[0])
         return bool(supplied) and secrets.compare_digest(
             str(supplied), str(self.server.token))

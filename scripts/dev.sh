@@ -7,7 +7,7 @@
 #   mini-code   MINI_CODE_SESSION_NAMESPACE=dev
 #               sessions under ~/.cache/mini-dev/sessions, and a per-project
 #               .mini-dev (resume pointer, skills, shell output) instead of .mini
-#   SuperAgent  MOONOCEANS_HOME / MOONOCEANS_CACHE inside ./.dev/
+#   MoonOceans Agent  MOONOCEANS_HOME / MOONOCEANS_CACHE inside ./.dev/
 #               config.json, the session index, the session records
 #
 # Nothing here reaches ~/.cache/mini/sessions, ~/.config/moonoceans or
@@ -25,7 +25,7 @@ mkdir -p "$DEV_DIR/home" "$DEV_DIR/cache"
 
 export MOONOCEANS_HOME="$DEV_DIR/home"
 export MOONOCEANS_CACHE="$DEV_DIR/cache"
-# Inherited by the mini-code process SuperAgent spawns for each session.
+# Inherited by the mini-code process MoonOceans Agent spawns for each session.
 export MINI_CODE_SESSION_NAMESPACE="${MINI_CODE_SESSION_NAMESPACE:-dev}"
 # Use this checkout, not whatever is installed.
 export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"

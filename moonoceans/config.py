@@ -14,28 +14,11 @@ from __future__ import annotations
 import copy
 import json
 import os
-import shutil
 import tempfile
 
 APP_NAME = "MoonOceans Agent"
 CONFIG_VERSION = 1
 DEFAULT_REMOTE_ZIPAPP = ".local/share/moonoceans/mini_code.pyz"
-
-
-#: Directory names used before the MoonOceans rename. A first run copies them
-#: once so hosts, providers and session records survive the rebrand.
-_LEGACY_CONFIG_DIRNAME = "superagent"
-_LEGACY_CACHE_DIRNAME = "superagent"
-
-
-def _migrate_once(new_dir, legacy_dir):
-    """Copy ``legacy_dir`` to ``new_dir`` the first time only (best effort)."""
-    try:
-        if os.path.isdir(new_dir) or not os.path.isdir(legacy_dir):
-            return
-        shutil.copytree(legacy_dir, new_dir, symlinks=True)
-    except OSError:
-        pass
 
 
 def _home_env(*names):
@@ -47,13 +30,10 @@ def _home_env(*names):
 
 
 def config_dir():
-    override = _home_env("MOONOCEANS_HOME", "SUPERAGENT_HOME")
+    override = _home_env("MOONOCEANS_HOME")
     if override:
         return override
-    home = os.path.join(os.path.expanduser("~"), ".config")
-    target = os.path.join(home, "moonoceans")
-    _migrate_once(target, os.path.join(home, _LEGACY_CONFIG_DIRNAME))
-    return target
+    return os.path.join(os.path.expanduser("~"), ".config", "moonoceans")
 
 
 def config_path():
@@ -68,13 +48,10 @@ def cache_dir():
     it opened, with what options, so a new install - a fresh webview with empty
     localStorage, or a restarted server - can put the user back where they were.
     """
-    override = _home_env("MOONOCEANS_CACHE", "SUPERAGENT_CACHE")
+    override = _home_env("MOONOCEANS_CACHE")
     if override:
         return override
-    root = os.path.join(os.path.expanduser("~"), ".cache")
-    target = os.path.join(root, "moonoceans")
-    _migrate_once(target, os.path.join(root, _LEGACY_CACHE_DIRNAME))
-    return target
+    return os.path.join(os.path.expanduser("~"), ".cache", "moonoceans")
 
 
 def sessions_cache_dir():

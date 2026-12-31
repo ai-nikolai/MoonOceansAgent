@@ -1,6 +1,6 @@
-# Releasing SuperAgent
+# Releasing MoonOceans Agent
 
-SuperAgent ships two things that have to stay in step:
+MoonOceans Agent ships two things that have to stay in step:
 
 | Package | Where it lives | Published by |
 | --- | --- | --- |
@@ -9,15 +9,15 @@ SuperAgent ships two things that have to stay in step:
 
 `moonoceans` pins an **exact** mini-code version
 (`dependencies = ["mini-code-cli==X.Y.Z.W"]` in `pyproject.toml`). That pin is
-what SuperAgent's CI installs, and it is what `pip install moonoceans`
+what MoonOceans Agent's CI installs, and it is what `pip install moonoceans`
 will resolve. Two consequences:
 
-- **Release mini-code first.** SuperAgent's CI downloads the pinned wheel from
+- **Release mini-code first.** MoonOceans Agent's CI downloads the pinned wheel from
   the mini-code GitHub release (`releases/download/v<X>/mini_code_cli-<X>-py3-none-any.whl`,
   retried 30× with a 10 s sleep, PyPI as a fallback). A pin that has not been
-  released yet makes every SuperAgent job fail.
+  released yet makes every MoonOceans Agent job fail.
 - **On PyPI the order matters too.** Upload the mini-code release before the
-  SuperAgent release that pins it, or `pip install moonoceans` resolves
+  MoonOceans Agent release that pins it, or `pip install moonoceans` resolves
   to a dependency that does not exist.
 
 ---
@@ -48,10 +48,10 @@ The `Release` workflow then: checks the tag is on `main`, checks the tag matches
 GitHub release with the artifacts attached. It **does not** publish to PyPI
 (see [§4](#4-publish-to-pypi)).
 
-## 2. Bump the pin and the SuperAgent version
+## 2. Bump the pin and the MoonOceans Agent version
 
 ```bash
-cd SuperAgent
+cd MoonOceans Agent
 $EDITOR pyproject.toml            # version = "0.1.42"
 #                                 dependencies = ["mini-code-cli==0.3.13.0"]
 $EDITOR moonoceans/__init__.py    # __version__ = "0.1.42"   <-- also this one!
@@ -76,7 +76,7 @@ runners have repeatedly failed to be provisioned at all. CI runs the tests and
 builds the sdist/wheel only.
 
 ```bash
-cd SuperAgent
+cd MoonOceans Agent
 python3 scripts/release.py            # build, package, sign, checksum, publish
 python3 scripts/release.py --dry-run  # print the plan, upload nothing
 ```
@@ -139,7 +139,7 @@ build on Intel (each falls back to the other). Build both in one run:
 ```bash
 MOONOCEANS_ARCH="arm64 universal" \
 MOONOCEANS_UNIVERSAL_PYTHON=/tmp/uvenv/bin/python \
-MOONOCEANS_NOTARY_PROFILE=superagent-notary \
+MOONOCEANS_NOTARY_PROFILE=moonoceans-notary \
   python3 scripts/release.py --attach-ci
 ```
 
@@ -216,12 +216,12 @@ The site is a Jekyll repo; pushing to `master` republishes
    currently says "Developer ID signed locally (notarization pending)").
 2. **`install.sh` / `install.ps1`** at the website root are the copies served as
    <https://nikolairozanov.com/install.sh> and `install.ps1`. They are mirrors of
-   the files at the SuperAgent repository root — copy them over whenever they
+   the files at the MoonOceans Agent repository root — copy them over whenever they
    change:
 
    ```bash
-   cp ../SuperAgent/install.sh  install.sh
-   cp ../SuperAgent/install.ps1 install.ps1
+   cp ../MoonOceans Agent/install.sh  install.sh
+   cp ../MoonOceans Agent/install.ps1 install.ps1
    git add install.sh install.ps1 && git commit -m "chore: sync desktop installers"
    ```
 
@@ -245,11 +245,11 @@ is credentials.
 
 **Current state (local releases):** the Developer ID Application identity lives
 in the login keychain and an App Store Connect API key is stored there as the
-`notarytool` profile **`superagent-notary`**. Notarization is therefore a flag
+`notarytool` profile **`moonoceans-notary`**. Notarization is therefore a flag
 on the normal local build:
 
 ```bash
-MOONOCEANS_NOTARY_PROFILE=superagent-notary \
+MOONOCEANS_NOTARY_PROFILE=moonoceans-notary \
   python3 scripts/package_desktop.py --binary dist/moonoceans \
   --version X.Y.Z --platform macos --arch arm64 --sign-binary
 ```
@@ -316,11 +316,11 @@ xcrun stapler validate MoonOceans.app                     # "The validate action
 ```
 
 - [ ] `mini-code-cli` release exists and has the wheel attached
-- [ ] SuperAgent release has DMG/ZIP/tar.gz + `SHA256SUMS.txt`, marked *latest*
+- [ ] MoonOceans Agent release has DMG/ZIP/tar.gz + `SHA256SUMS.txt`, marked *latest*
 - [ ] tag matches `pyproject.toml` **and** `moonoceans/__init__.py` `__version__`
 - [ ] `moonoceans --version` reports the new version (not the previous one)
 - [ ] macOS artifacts report `source=Notarized Developer ID` (built with
-      `MOONOCEANS_NOTARY_PROFILE=superagent-notary`)
+      `MOONOCEANS_NOTARY_PROFILE=moonoceans-notary`)
 - [ ] PyPI uploaded (mini-code first) if this release is meant to be on PyPI
 - [ ] website `install.sh` / `install.ps1` in sync
 - [ ] `pip install -U moonoceans` (or the installer) reports the new version

@@ -1,6 +1,6 @@
 {
-  "name": "SuperAgent",
-  "short_name": "SuperAgent",
+  "name": "MoonOceans Agent",
+  "short_name": "MoonOceans Agent",
   "description": "A minimal, local-first desktop app for mini-code.",
   "start_url": "/",
   "display": "standalone",
