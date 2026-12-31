@@ -210,9 +210,16 @@ moonoceans
 ## Run from a checkout
 
 ```bash
-cd SuperAgent
+cd MoonOceansAgent
 python3.12 -m moonoceans
+# or, isolated from your real state (recommended while developing):
+scripts/dev.sh
 ```
+
+`scripts/dev.sh` runs the checkout against a throwaway environment — sessions in
+`~/.cache/mini-dev`, SuperAgent state in `./.dev`, a per-project `.mini-dev` — so a
+dev session never shows up in your real session list and never overwrites your
+settings. See [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
 The app opens a native window with the local UI. Useful flags:
 
