@@ -1079,23 +1079,24 @@ class Manager:
                 pass
 
     def sessions_overview(self):
-        """Every host's indexed sessions, filtered by the overview setting.
+        """Every host's indexed sessions - only in Super Mode.
 
-        ``all`` (default) - every host in the index; ``host`` - only the active
-        host; ``none`` - nothing (the sidebar stays per-host).
+        ``superMode`` off (the default) keeps the sidebar exactly as it always
+        was: the sessions of each host, in that host's own group. ``superMode``
+        on adds the cross-host section listing every indexed session.
         """
         with self._lock:
-            scope = str((self.config.get("ui") or {}).get("sessionOverview") or "all")
-            active = self.config.get("last_host") or "local"
+            ui = self.config.get("ui") or {}
+            # ``sessionOverview == "all"`` is the earlier spelling of the same
+            # choice, still honoured so an existing config keeps working.
+            super_mode = bool(ui.get("superMode")) or ui.get("sessionOverview") == "all"
             hosts = {h["id"]: config_mod.public_host(h)
                      for h in self.config.get("hosts", [])}
-        if scope not in ("all", "host") or scope == "none":
-            return {"scope": scope or "all", "hosts": []}
+        if not super_mode:
+            return {"scope": "none", "hosts": []}
         index = self._read_sessions_index()
         rows = []
         for host_id, payload in index.items():
-            if scope == "host" and host_id != active:
-                continue
             host = hosts.get(host_id, {"id": host_id, "name": host_id, "kind": "local"})
             for session in (payload or {}).get("sessions", []):
                 rows.append({
@@ -1108,7 +1109,7 @@ class Manager:
                     "updated_at": session.get("updated_at"),
                 })
         rows.sort(key=lambda r: -(float(r.get("updated_at") or 0)))
-        return {"scope": scope or "all", "hosts": rows}
+        return {"scope": "all", "hosts": rows}
 
     def remember_session(self, chat):
         """Persist a session record under the cache dir and mark it as last.
@@ -1269,7 +1270,7 @@ class Manager:
         if not isinstance(patch, dict):
             return
         allowed = ("theme", "collapsedHosts", "newSessionOptions",
-                   "sessionOverview")
+                   "superMode", "sessionOverview")
         with self._lock:
             ui = dict(self.config.get("ui") or {})
             for key in allowed:

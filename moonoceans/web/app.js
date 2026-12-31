@@ -326,7 +326,8 @@ const store = {
   collapsedHosts: savedCollapsedHosts(),
   pendingDraft: null,
   drafts: {},
-  overview: { scope: "all", hosts: [] },
+  overview: { scope: "none", hosts: [] },
+  superMode: false,
   pendingCommand: null,
   showHome: true,
   refreshTimer: null,
@@ -340,7 +341,7 @@ function cacheEls() {
   for (const id of [
     "app", "sidebar", "sidebar-close", "sidebar-open", "sidebar-scrim",
     "new-chat-btn", "hosts-btn", "refresh-sessions", "archived-btn",
-    "archived-count", "sessions-list", "overview-scope", "settings-btn", "providers-btn", "connectors-btn", "about-btn", "app-version",
+    "archived-count", "sessions-list", "super-mode-btn", "settings-btn", "providers-btn", "connectors-btn", "about-btn", "app-version",
     "brand-home", "home-view", "chat-pane",
     "chat-title", "chat-meta", "context-meter", "context-fill",
     "context-percent", "drawer-toggle",
@@ -633,15 +634,25 @@ function toggleHostGroup(hostId) {
 async function loadOverview() {
   try {
     store.overview = await api.request("/api/sessions/overview");
-  } catch { store.overview = { scope: "all", hosts: [] }; }
-  const scope = els["overview-scope"];
-  if (scope) scope.value = store.overview.scope || "all";
+  } catch { store.overview = { scope: "none", hosts: [] }; }
+  store.superMode = store.overview.scope === "all";
+  const button = els["super-mode-btn"];
+  if (button) {
+    button.classList.toggle("active", store.superMode);
+    button.setAttribute("aria-pressed", store.superMode ? "true" : "false");
+    button.title = store.superMode
+      ? "Super Mode is on: sessions from every host are listed"
+      : "Super Mode: also list sessions from every other host";
+  }
   renderSessions();
 }
 
 function overviewHtml() {
-  const rows = (store.overview && store.overview.hosts) || [];
-  if (!rows.length || store.overview.scope === "none") return "";
+  if (!store.superMode) return "";
+  const archivedMap = archivedSessionMap();
+  const rows = ((store.overview && store.overview.hosts) || [])
+    .filter((row) => !archivedMap.has(archivedSessionKey(row.host_id, row.id)));
+  if (!rows.length) return "";
   const activeId = store.chat && store.chat.mini_session_id;
   const items = rows.slice(0, 40).map((row) => {
     const active = row.id === activeId && store.chat && store.chat.host_id === row.host_id;
@@ -654,7 +665,7 @@ function overviewHtml() {
     </button>`;
   }).join("");
   return `<div class="overview-group">
-    <div class="sessions-group-name">All sessions <span class="muted-count">${rows.length}</span></div>
+    <div class="sessions-group-name">Super Mode <span class="muted-count">${rows.length}</span></div>
     ${items}
   </div>`;
 }
@@ -4049,11 +4060,11 @@ function bindEvents() {
   els["theme-toggle"].addEventListener("click", () => openAppearanceModal());
   els["about-btn"].addEventListener("click", () => openAboutModal());
   els["connectors-btn"].addEventListener("click", () => openConnectorsModal());
-  els["overview-scope"].addEventListener("change", async (event) => {
-    const scope = event.target.value;
-    store.overview = { scope, hosts: store.overview.hosts || [] };
+  els["super-mode-btn"].addEventListener("click", async () => {
+    store.superMode = !store.superMode;
+    store.overview = { scope: store.superMode ? "all" : "none", hosts: store.overview.hosts || [] };
     renderSessions();
-    try { await api.preferences({ ui: { sessionOverview: scope } }); } catch { /* keep the UI choice */ }
+    try { await api.preferences({ ui: { superMode: store.superMode } }); } catch { /* keep the UI choice */ }
     loadOverview();
   });
   els["manual-continue"].addEventListener("click", () => {
