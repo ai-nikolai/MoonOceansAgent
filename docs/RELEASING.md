@@ -139,7 +139,7 @@ build on Intel (each falls back to the other). Build both in one run:
 ```bash
 MOONOCEANS_ARCH="arm64 universal" \
 MOONOCEANS_UNIVERSAL_PYTHON=/tmp/uvenv/bin/python \
-MOONOCEANS_NOTARY_PROFILE=moonoceans-notary \
+MOONOCEANS_NOTARY_PROFILE=superagent-notary \
   python3 scripts/release.py --attach-ci
 ```
 
@@ -245,11 +245,12 @@ is credentials.
 
 **Current state (local releases):** the Developer ID Application identity lives
 in the login keychain and an App Store Connect API key is stored there as the
-`notarytool` profile **`moonoceans-notary`**. Notarization is therefore a flag
+`notarytool` profile **`superagent-notary`** — a local keychain credential name
+kept from before the rename; it is not part of the product's naming. Notarization is therefore a flag
 on the normal local build:
 
 ```bash
-MOONOCEANS_NOTARY_PROFILE=moonoceans-notary \
+MOONOCEANS_NOTARY_PROFILE=superagent-notary \
   python3 scripts/package_desktop.py --binary dist/moonoceans \
   --version X.Y.Z --platform macos --arch arm64 --sign-binary
 ```
@@ -320,7 +321,7 @@ xcrun stapler validate MoonOceans.app                     # "The validate action
 - [ ] tag matches `pyproject.toml` **and** `moonoceans/__init__.py` `__version__`
 - [ ] `moonoceans --version` reports the new version (not the previous one)
 - [ ] macOS artifacts report `source=Notarized Developer ID` (built with
-      `MOONOCEANS_NOTARY_PROFILE=moonoceans-notary`)
+      `MOONOCEANS_NOTARY_PROFILE=superagent-notary`)
 - [ ] PyPI uploaded (mini-code first) if this release is meant to be on PyPI
 - [ ] website `install.sh` / `install.ps1` in sync
 - [ ] `pip install -U moonoceans` (or the installer) reports the new version
