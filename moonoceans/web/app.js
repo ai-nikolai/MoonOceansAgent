@@ -326,6 +326,7 @@ const store = {
   collapsedHosts: savedCollapsedHosts(),
   pendingDraft: null,
   drafts: {},
+  overview: { scope: "all", hosts: [] },
   pendingCommand: null,
   showHome: true,
   refreshTimer: null,
@@ -339,7 +340,7 @@ function cacheEls() {
   for (const id of [
     "app", "sidebar", "sidebar-close", "sidebar-open", "sidebar-scrim",
     "new-chat-btn", "hosts-btn", "refresh-sessions", "archived-btn",
-    "archived-count", "sessions-list", "settings-btn", "providers-btn", "connectors-btn", "about-btn", "app-version",
+    "archived-count", "sessions-list", "overview-scope", "settings-btn", "providers-btn", "connectors-btn", "about-btn", "app-version",
     "brand-home", "home-view", "chat-pane",
     "chat-title", "chat-meta", "context-meter", "context-fill",
     "context-percent", "drawer-toggle",
@@ -627,6 +628,37 @@ function toggleHostGroup(hostId) {
   renderSessions();
 }
 
+// The global overview: sessions from every host, read from the index the
+// manager mirrors (metadata only) so a host that is offline still shows up.
+async function loadOverview() {
+  try {
+    store.overview = await api.request("/api/sessions/overview");
+  } catch { store.overview = { scope: "all", hosts: [] }; }
+  const scope = els["overview-scope"];
+  if (scope) scope.value = store.overview.scope || "all";
+  renderSessions();
+}
+
+function overviewHtml() {
+  const rows = (store.overview && store.overview.hosts) || [];
+  if (!rows.length || store.overview.scope === "none") return "";
+  const activeId = store.chat && store.chat.mini_session_id;
+  const items = rows.slice(0, 40).map((row) => {
+    const active = row.id === activeId && store.chat && store.chat.host_id === row.host_id;
+    const when = formatTimestamp(row.updated_at);
+    return `<button class="session-item ${active ? "active" : ""}" data-overview-session="${escapeHtml(row.id)}" data-overview-host="${escapeHtml(row.host_id)}" title="${escapeHtml(row.title)}">
+      <span class="session-titles">
+        <span class="session-title">${escapeHtml(collapse(row.title, 44))}</span>
+        <span class="session-sub">${escapeHtml(row.host_name)}${when ? " · " + escapeHtml(when) : ""}</span>
+      </span>
+    </button>`;
+  }).join("");
+  return `<div class="overview-group">
+    <div class="sessions-group-name">All sessions <span class="muted-count">${rows.length}</span></div>
+    ${items}
+  </div>`;
+}
+
 function renderSessions() {
   renderArchivedButton();
   const list = els["sessions-list"];
@@ -682,7 +714,7 @@ function renderSessions() {
       </button>
       ${collapsed ? "" : `<div class="session-group-items">${body}</div>`}
     </div>`;
-  }).join("");
+  }).join("") + overviewHtml();
 }
 
 async function loadSessions() {
@@ -4017,6 +4049,13 @@ function bindEvents() {
   els["theme-toggle"].addEventListener("click", () => openAppearanceModal());
   els["about-btn"].addEventListener("click", () => openAboutModal());
   els["connectors-btn"].addEventListener("click", () => openConnectorsModal());
+  els["overview-scope"].addEventListener("change", async (event) => {
+    const scope = event.target.value;
+    store.overview = { scope, hosts: store.overview.hosts || [] };
+    renderSessions();
+    try { await api.preferences({ ui: { sessionOverview: scope } }); } catch { /* keep the UI choice */ }
+    loadOverview();
+  });
   els["manual-continue"].addEventListener("click", () => {
     if (!store.chat || store.chat.busy) return;
     sendPromptText("continue");
@@ -4073,6 +4112,11 @@ function bindEvents() {
     const toggle = e.target.closest("[data-toggle-host]");
     if (toggle) {
       toggleHostGroup(toggle.dataset.toggleHost);
+      return;
+    }
+    const over = e.target.closest("[data-overview-session]");
+    if (over) {
+      resumeSession({ id: over.dataset.overviewSession, host_id: over.dataset.overviewHost }, over.dataset.overviewHost);
       return;
     }
     const item = e.target.closest("[data-session-id]");
@@ -4308,6 +4352,7 @@ function adoptStoredPreferences() {
 async function boot() {
   cacheEls();
   store.drafts = loadDrafts();
+  loadOverview();
   applyTheme();
   bindEvents();
   syncSidebarUi();

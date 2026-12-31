@@ -1032,6 +1032,84 @@ class Manager:
         return os.path.join(config_mod.sessions_cache_dir(), safe_host,
                             f"{safe_session}.json")
 
+    # -- cross-host session index -----------------------------------------
+
+    @staticmethod
+    def _sessions_index_path():
+        return os.path.join(config_mod.cache_dir(), "sessions_index.json")
+
+    def _read_sessions_index(self):
+        try:
+            with open(self._sessions_index_path(), "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def record_sessions_index(self, host_id, sessions):
+        """Note what a host's session list looked like, for the global overview.
+
+        Only the metadata is mirrored - id, title, workdir, timestamps - never a
+        transcript. A host that is offline keeps showing its last known list.
+        """
+        host_id = str(host_id or "")
+        if not host_id:
+            return
+        entries = []
+        for session in sessions or []:
+            if not isinstance(session, dict):
+                continue
+            entries.append({
+                "id": str(session.get("id") or ""),
+                "title": str(session.get("title") or ""),
+                "workdir": str(session.get("allowed_dir") or session.get("workdir") or ""),
+                "updated_at": session.get("updated_at") or session.get("mtime"),
+                "turns": session.get("turns") or session.get("turns_count"),
+            })
+        with self._lock:
+            index = self._read_sessions_index()
+            index[host_id] = {"sessions": entries, "synced_at": time.time()}
+            try:
+                os.makedirs(config_mod.cache_dir(), exist_ok=True)
+                tmp = self._sessions_index_path() + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as handle:
+                    json.dump(index, handle, indent=2, sort_keys=True)
+                os.replace(tmp, self._sessions_index_path())
+            except OSError:
+                pass
+
+    def sessions_overview(self):
+        """Every host's indexed sessions, filtered by the overview setting.
+
+        ``all`` (default) - every host in the index; ``host`` - only the active
+        host; ``none`` - nothing (the sidebar stays per-host).
+        """
+        with self._lock:
+            scope = str((self.config.get("ui") or {}).get("sessionOverview") or "all")
+            active = self.config.get("last_host") or "local"
+            hosts = {h["id"]: config_mod.public_host(h)
+                     for h in self.config.get("hosts", [])}
+        if scope not in ("all", "host") or scope == "none":
+            return {"scope": scope or "all", "hosts": []}
+        index = self._read_sessions_index()
+        rows = []
+        for host_id, payload in index.items():
+            if scope == "host" and host_id != active:
+                continue
+            host = hosts.get(host_id, {"id": host_id, "name": host_id, "kind": "local"})
+            for session in (payload or {}).get("sessions", []):
+                rows.append({
+                    "host_id": host_id,
+                    "host_name": host.get("name") or host_id,
+                    "host_kind": host.get("kind") or "local",
+                    "id": session.get("id"),
+                    "title": session.get("title") or "(untitled)",
+                    "workdir": session.get("workdir") or "",
+                    "updated_at": session.get("updated_at"),
+                })
+        rows.sort(key=lambda r: -(float(r.get("updated_at") or 0)))
+        return {"scope": scope or "all", "hosts": rows}
+
     def remember_session(self, chat):
         """Persist a session record under the cache dir and mark it as last.
 
@@ -1190,7 +1268,8 @@ class Manager:
         """
         if not isinstance(patch, dict):
             return
-        allowed = ("theme", "collapsedHosts", "newSessionOptions")
+        allowed = ("theme", "collapsedHosts", "newSessionOptions",
+                   "sessionOverview")
         with self._lock:
             ui = dict(self.config.get("ui") or {})
             for key in allowed:
@@ -1437,6 +1516,10 @@ class Manager:
         host = self.get_host(host_id)
         sessions = hosts_mod.list_host_sessions(host, self.config,
                                                 workdir=workdir)
+        try:
+            self.record_sessions_index(host_id, sessions)
+        except Exception:
+            pass
         with self._lock:
             mapping = dict(self.config.get("session_providers") or {})
             active = {

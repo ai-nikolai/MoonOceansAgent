@@ -54,6 +54,11 @@ fast web UI served from your own machine and shown in a native window.
   tracking and scratchpad, each with a plain-language description and strategy
   explanations. Saving settings while a turn is running pauses mini-code at the
   next safe boundary, applies the changes, and resumes the turn.
+- **Global session overview** — a selector in the sidebar shows sessions from
+  **All hosts** (default), **This host**, or **Off**. It reads a local index
+  (session id, title, workdir, time — never a transcript) that is mirrored
+  whenever a host's sessions are listed, so a host that is offline still shows
+  its last known sessions and opening one resumes it on its own host.
 - **Connectors** — a store for service API keys (Hugging Face, GitHub, …), each
   scoped **global**, to a **host**, or to **one session**. The effective key is
   passed to that session as an environment variable (`HF_TOKEN`,
