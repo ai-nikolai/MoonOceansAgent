@@ -4,6 +4,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 dist/
+# scripts/dev.sh scratch environment
+.dev/
 dist_build/
 build/
 *.egg-info/
