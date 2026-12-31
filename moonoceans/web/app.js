@@ -1552,6 +1552,30 @@ function updateStreamingDom() {
 // pending requests (permission / choice / input)
 // ---------------------------------------------------------------------------
 
+// A blocking request is answered by the server after 30 s if nobody replies,
+// with the current setting (never a grant). Show that so nobody is surprised.
+function expiryHtml(req, what) {
+  if (!req || !req.expires_at) return "";
+  const left = Math.max(0, Math.round(req.expires_at - Date.now() / 1000));
+  return `<div class="pending-expiry" data-expires="${escapeHtml(req.expires_at)}" data-what="${escapeHtml(what)}">
+    ⏳ expires in ${left}s — then it ${escapeHtml(what)}</div>`;
+}
+
+function tickPendingExpiry() {
+  const nodes = $$(".pending-expiry");
+  if (!nodes.length) return;
+  const now = Date.now() / 1000;
+  let expired = false;
+  for (const node of nodes) {
+    const left = Math.max(0, Math.round(Number(node.dataset.expires) - now));
+    node.textContent = `⏳ expires in ${left}s — then it ${node.dataset.what}`;
+    if (left <= 0) expired = true;
+  }
+  if (expired) renderPending();
+}
+
+setInterval(tickPendingExpiry, 1000);
+
 function renderPending() {
   const host = els["pending-host"];
   const chat = store.chat;
@@ -1572,6 +1596,7 @@ function renderPending() {
       ? `<div class="risk">Risky command — ${escapeHtml(req.reason)}</div>` : "";
     host.innerHTML = `<div class="pending-card" data-request="${escapeHtml(req.id)}">
       <div class="pending-title"><span class="pending-tag">Permission</span> Run <code>${escapeHtml(req.name || "tool")}</code>?</div>
+      ${expiryHtml(req, "denies this call, keeping the current setting")}
       ${risk}
       <pre>${escapeHtml(detail)}</pre>
       <div class="pending-actions">
@@ -1585,6 +1610,7 @@ function renderPending() {
     const options = req.options || [];
     host.innerHTML = `<div class="pending-card" data-request="${escapeHtml(req.id)}">
       <div class="pending-title"><span class="pending-tag">Choice</span> ${escapeHtml(req.title || "Choose an option")}</div>
+      ${expiryHtml(req, "takes the default choice")}
       <select class="input" data-choice-select>
         ${options.map((opt, i) => `<option value="${i + 1}" ${Number(req.default) === i + 1 ? "selected" : ""}>${escapeHtml(opt)}</option>`).join("")}
       </select>
@@ -1597,6 +1623,7 @@ function renderPending() {
   } else {
     host.innerHTML = `<div class="pending-card" data-request="${escapeHtml(req.id)}">
       <div class="pending-title"><span class="pending-tag">Input</span> ${escapeHtml(collapse(req.prompt || "Input needed", 120))}</div>
+      ${expiryHtml(req, "submits an empty answer")}
       <input type="${req.secret ? "password" : "text"}" data-input-field placeholder="${escapeHtml(req.prompt || "")}" autocomplete="off">
       <div class="pending-actions">
         <span class="spacer"></span>
@@ -1982,6 +2009,7 @@ function openNewChatModal(prefill = {}) {
     auto_mode: true,
     enable_shell: true,
     skills: true,
+    super_mode: localStorage.getItem("sa.superModeDefault") === "1",
     ...lastOptions,
     ...(prefill.options || {}),
   };
@@ -2045,11 +2073,16 @@ function openNewChatModal(prefill = {}) {
       <datalist id="nc-workdirs">${recent.map((dir) => `<option value="${escapeHtml(dir)}"></option>`).join("")}</datalist>
       <div class="help">mini-code’s working directory and default sandbox root.${host.kind === "ssh" ? " Use a path on the remote machine." : ""} Enable Full File Access Mode to work outside it.</div>
     </div>
+    ${host.kind === "local" ? `<div class="modal-section super-mode-section">
+      <span class="field-label">Super Mode</span>
+      <label class="toggle"><input type="checkbox" id="nc-super-mode" ${options.super_mode ? "checked" : ""}>
+        <span>See sessions on every host<small>Chosen now and fixed for the life of this session. Off: the sidebar lists only this host's sessions.</small></span></label>
+    </div>` : ""}
     <div class="modal-section">
       <span class="field-label">Session options</span>
       <div class="toggle-grid">
         ${toggleDefs.map(([key, label, hint]) => `<label class="toggle"><input type="checkbox" data-opt="${key}" ${options[key] ? "checked" : ""}><span>${escapeHtml(label)}<small>${escapeHtml(hint)}</small></span></label>`).join("")}
-        ${host.kind === "local" ? `<label class="toggle"><input type="checkbox" data-opt="super_mode" ${options.super_mode ? "checked" : ""}><span>Super Mode<small>See sessions on every host. Chosen now and fixed for the life of this session.</small></span></label>` : ""}
+
       </div>
     </div>
     <details class="modal-section">
@@ -2138,6 +2171,11 @@ function openNewChatModal(prefill = {}) {
     for (const [key] of toggleDefs) {
       const box = $(`[data-opt="${key}"]`);
       if (box && box.checked) opts[key] = true;
+    }
+    const superBox = $("#nc-super-mode");
+    if (superBox) {
+      opts.super_mode = superBox.checked;
+      localStorage.setItem("sa.superModeDefault", superBox.checked ? "1" : "0");
     }
     const extraFields = [
       ["model", $("#nc-model").value.trim()],

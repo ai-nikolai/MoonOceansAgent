@@ -737,6 +737,47 @@ class Chat:
                                         "id": request_id})
             return {"ok": True}
 
+    #: A blocking request (permission / choice / input) that nobody answers is
+    #: resolved after this many seconds with the *current setting*: a denied
+    #: permission, the default choice, an empty input. It never grants anything.
+    REQUEST_TIMEOUT = 30.0
+
+    def _schedule_request_expiry(self, request):
+        """Start the expiry timer for a blocking request (idempotent)."""
+        request_id = str(request.get("id") or "")
+        if not request_id:
+            return
+        request["expires_at"] = time.time() + self.REQUEST_TIMEOUT
+
+        def expire():
+            with self.lock:
+                pending = self.pending.get(request_id)
+            if pending is None:
+                return                      # answered in time
+            kind = pending.get("kind")
+            if kind == "permission":
+                value = False               # keep the current setting: deny
+            elif kind == "choice":
+                try:
+                    value = int(pending.get("default") or 1)
+                except (TypeError, ValueError):
+                    value = 1
+            else:
+                value = ""
+            try:
+                self.respond(request_id, value)
+                self._broadcast_locked({
+                    "type": "note", "level": "warn",
+                    "message": ("No answer within 30 s - kept the current "
+                                "setting (denied / default)."),
+                })
+            except Exception:
+                pass
+
+        timer = threading.Timer(self.REQUEST_TIMEOUT, expire)
+        timer.daemon = True
+        timer.start()
+
     def respond(self, request_id, value):
         if not request_id:
             raise ChatError("request_id is required")
@@ -913,18 +954,21 @@ class Chat:
             elif mtype == "permission.request":
                 request = dict(event)
                 request["kind"] = "permission"
+                self._schedule_request_expiry(request)
                 self.pending[request["id"]] = request
-                self._broadcast_locked(event)
+                self._broadcast_locked(request)
             elif mtype == "choice.request":
                 request = dict(event)
                 request["kind"] = "choice"
+                self._schedule_request_expiry(request)
                 self.pending[request["id"]] = request
-                self._broadcast_locked(event)
+                self._broadcast_locked(request)
             elif mtype == "input.request":
                 request = dict(event)
                 request["kind"] = "input"
+                self._schedule_request_expiry(request)
                 self.pending[request["id"]] = request
-                self._broadcast_locked(event)
+                self._broadcast_locked(request)
             elif mtype == "status":
                 self.status = {
                     "kind": event.get("kind"),

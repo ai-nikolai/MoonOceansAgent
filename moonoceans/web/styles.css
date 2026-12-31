@@ -656,6 +656,7 @@ button { cursor: pointer; }
 .queue-cancel:hover { border-color: var(--border-strong); background: var(--bg); color: var(--danger); }
 .queue-cancel:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .queue-cancel:disabled { opacity: 0.4; cursor: default; }
+.pending-expiry { font-size: 11.5px; color: var(--warn); margin: 2px 0 6px; }
 .pending-card {
   border: 1px solid var(--warn); background: var(--panel);
   border-radius: var(--radius-lg); padding: 12px 14px;
