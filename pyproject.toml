@@ -1,11 +1,11 @@
 [project]
 name = "moonoceans"
-version = "0.2.5"
+version = "0.2.6"
 description = "MoonOceans - a minimal local desktop app for mini-code (local and SSH hosts)"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "mini-code-cli==0.3.17.0",
+    "mini-code-cli==0.3.18.0",
 ]
 license = "AGPL-3.0-only"
 license-files = ["LICENSE"]
