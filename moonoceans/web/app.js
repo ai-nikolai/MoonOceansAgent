@@ -346,7 +346,7 @@ function cacheEls() {
   for (const id of [
     "app", "sidebar", "sidebar-close", "sidebar-open", "sidebar-scrim",
     "new-chat-btn", "hosts-btn", "refresh-sessions", "archived-btn",
-    "archived-count", "sessions-list", "super-mode-badge", "settings-btn", "providers-btn", "connectors-btn", "about-btn", "app-version",
+    "archived-count", "sessions-list", "super-mode-badge", "settings-btn", "home-settings-btn", "app-version",
     "brand-home", "home-view", "chat-pane",
     "chat-title", "chat-meta", "context-meter", "context-fill",
     "context-percent", "drawer-toggle",
@@ -578,6 +578,13 @@ async function openConnectorsModal() {
     });
   };
   render();
+}
+
+// "Settings" in the sidebar footer opens the home view: it is the settings hub
+// (session settings, providers, hosts, connectors, appearance, updates, about).
+function openHomeSettings() {
+  store.showHome = true;
+  renderAll();
 }
 
 // The in-app twin of the macOS "About MoonOceans Agent" panel: logo, version, licence.
@@ -1183,7 +1190,6 @@ async function refreshProvidersWithButton(button) {
 // transcript
 // ---------------------------------------------------------------------------
 
-const CRESCENT_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" fill="currentColor"/></svg>`;
 
 const NOISY_INFO_PREFIXES = [
   "Saved usage to:",
@@ -1199,7 +1205,7 @@ function isNoisyInfo(message) {
 
 function emptyLandingHtml() {
   return `<div class="empty-state">
-    <div class="empty-mark">${CRESCENT_SVG}</div>
+    <div class="empty-mark"><img src="/static/icon.png" alt=""></div>
     <h1>MoonOceans Agent</h1>
     <p>A quiet, fast desktop shell for mini-code. Start a session in a project folder and talk to your local or remote agent.</p>
     <div class="empty-actions"><button class="primary-btn" data-action="new-chat">New session</button></div>
@@ -1216,7 +1222,7 @@ function chatEmptyHtml(chat) {
   ];
   const hostLine = host ? hostLabel(chat.host_id) : chat.host_id;
   return `<div class="empty-state">
-    <div class="empty-mark">${CRESCENT_SVG}</div>
+    <div class="empty-mark"><img src="/static/icon.png" alt=""></div>
     <h1>Ready when you are</h1>
     <p>Session started on <strong>${escapeHtml(hostLine)}</strong> in <code>${escapeHtml(chat.workdir || state.allowed_dir || "")}</code>.</p>
     <div class="empty-actions" style="flex-wrap:wrap;justify-content:center">
@@ -3195,7 +3201,7 @@ function renderHome() {
     <button class="ghost-btn" data-home-action="new-chat">Start a new session</button>`;
   home.innerHTML = `<div class="home-inner">
     <div class="home-hero">
-      <span class="home-crescent" aria-hidden="true">${CRESCENT_SVG}</span>
+      <span class="home-crescent" aria-hidden="true"><img src="/static/icon.png" alt=""></span>
       <h1>MoonOceans Agent</h1>
       <p>A quiet, local-first desktop shell for mini-code. Manage hosts, model providers and session settings from one place, then get back to work.</p>
       <div class="home-hero-actions">
@@ -3221,9 +3227,19 @@ function renderHome() {
           <span class="menu-text"><span class="menu-title">Hosts &amp; SSH</span><span class="menu-desc">${escapeHtml(hostDesc)}</span></span>
           <span class="menu-chevron">›</span>
         </button>
+        <button class="home-menu-btn" data-home-action="about">
+          <span class="menu-icon">ⓘ</span>
+          <span class="menu-text"><span class="menu-title">About</span><span class="menu-desc">MoonOceans Agent v${escapeHtml(store.state.version || "")}</span></span>
+          <span class="menu-chevron">›</span>
+        </button>
         <button class="home-menu-btn" data-home-action="update">
           <span class="menu-icon">⟳</span>
           <span class="menu-text"><span class="menu-title">Updates</span><span class="menu-desc">v${escapeHtml(store.state.version || "")} · check PyPI &amp; install latest</span></span>
+          <span class="menu-chevron">›</span>
+        </button>
+        <button class="home-menu-btn" data-home-action="connectors">
+          <span class="menu-icon">⚿</span>
+          <span class="menu-text"><span class="menu-title">Connectors</span><span class="menu-desc">Service API keys, scoped global, per host or per session</span></span>
           <span class="menu-chevron">›</span>
         </button>
         <button class="home-menu-btn" data-home-action="theme">
@@ -4214,17 +4230,21 @@ function bindEvents() {
     else if (action === "hosts") openHostsModal();
     else if (action === "update") openUpdateModal();
     else if (action === "theme") openAppearanceModal();
+    else if (action === "connectors") openConnectorsModal();
+    else if (action === "about") openAboutModal();
   });
   els["new-chat-btn"].addEventListener("click", () => openNewChatModal());
-  els["hosts-btn"].addEventListener("click", () => openHostsModal());
+  const on = (id, handler) => { const el = els[id]; if (el) el.addEventListener("click", handler); };
+  on("home-settings-btn", () => openHomeSettings());
+  on("hosts-btn", () => openHostsModal());
   els["archived-btn"].addEventListener("click", () => openArchivedModal());
   els["refresh-sessions"].addEventListener("click", () => loadSessions());
   els["settings-btn"].addEventListener("click", () => openSettingsModal());
-  els["providers-btn"].addEventListener("click", () => openProvidersModal());
+  on("providers-btn", () => openProvidersModal());
   els["update-btn"].addEventListener("click", () => openUpdateModal());
   els["theme-toggle"].addEventListener("click", () => openAppearanceModal());
-  els["about-btn"].addEventListener("click", () => openAboutModal());
-  els["connectors-btn"].addEventListener("click", () => openConnectorsModal());
+  on("about-btn", () => openAboutModal());
+  on("connectors-btn", () => openConnectorsModal());
   els["manual-continue"].addEventListener("click", () => {
     if (!store.chat || store.chat.busy) return;
     sendPromptText("continue");
