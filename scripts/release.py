@@ -251,6 +251,18 @@ def main(argv=None):
                 # PyInstaller merges the two slices.
                 build += ["--target-arch", "universal2"]
             run(build, dry=args.dry_run)
+            package = [python, "scripts/package_desktop.py",
+                       "--binary", str(binary), "--version", version,
+                       "--platform", plat, "--arch", variant]
+            if plat == "macos":
+                # The curl installer fetches the bare executable, so it is
+                # signed separately from the .app bundle.
+                package.append("--sign-binary")
+            run(package, dry=args.dry_run)
+            # Copy the executable only *after* packaging: on macOS
+            # --sign-binary signs ``binary`` in place, so a copy taken before
+            # this point ships an ad-hoc signed executable to the curl
+            # installer.
             name = (f"moonoceans-macos-{variant}" if plat == "macos"
                     else asset_name)
             target = DIST / name
@@ -260,14 +272,6 @@ def main(argv=None):
                 shutil.copy2(binary, target)
                 target.chmod(0o755)
             staged.append(target)
-            package = [python, "scripts/package_desktop.py",
-                       "--binary", str(binary), "--version", version,
-                       "--platform", plat, "--arch", variant]
-            if plat == "macos":
-                # The curl installer fetches the bare executable, so it is
-                # signed separately from the .app bundle.
-                package.append("--sign-binary")
-            run(package, dry=args.dry_run)
     else:
         print("skipping build and packaging (--no-build); reusing dist/")
         staged = [DIST / (f"moonoceans-macos-{variant}" if plat == "macos"
