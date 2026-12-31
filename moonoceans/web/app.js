@@ -1330,8 +1330,12 @@ function renderEntry(entry, displayMode = "normal") {
   if (!entry) return "";
   const collapsed = displayMode === "collapsed";
   if (entry.type === "message") {
+    // A turn that is *only* reasoning (no reply text, no tool calls) would
+    // otherwise render as an empty bubble with a folded "Reasoning" row, which
+    // reads as if the reasoning had vanished. Open it when there is nothing else.
+    const reasoningOnly = !!entry.reasoning && !String(entry.content || "").trim();
     const reasoning = entry.reasoning && !collapsed
-      ? `<details class="reasoning-details"><summary>Reasoning</summary><div class="reasoning-body">${escapeHtml(entry.reasoning)}</div></details>`
+      ? `<details class="reasoning-details"${reasoningOnly ? " open" : ""}><summary>Reasoning</summary><div class="reasoning-body">${escapeHtml(entry.reasoning)}</div></details>`
       : "";
     const when = entryTimeHtml(entry);
     if (entry.role === "user") {
@@ -1344,7 +1348,7 @@ function renderEntry(entry, displayMode = "normal") {
     return `<div class="entry entry-message assistant">
       <div class="role-label"><span class="role-name"><span class="dot">●</span> Assistant ${badge}</span>${when}</div>
       ${reasoning}
-      <div class="message-body md">${renderMarkdown(entry.content || "")}</div>
+      ${String(entry.content || "").trim() ? `<div class="message-body md">${renderMarkdown(entry.content || "")}</div>` : ""}
     </div>`;
   }
   if (entry.type === "tool") return collapsed ? "" : renderToolCard(entry);
