@@ -1350,7 +1350,12 @@ function renderEntry(entry, displayMode = "normal") {
       ${reasoning}
       ${String(entry.content || "").trim()
         ? `<div class="message-body md">${renderMarkdown(entry.content || "")}</div>`
-        : (reasoningOnly ? `<div class="message-body md muted-note">No reply text — reasoning only</div>` : "")}
+        : (reasoningOnly
+          // collapsed display mode hides the reasoning panel, so leave a short
+          // marker: otherwise such a turn is an assistant row with nothing next
+          // to it.
+          ? `<div class="message-body md muted-note">${collapsed ? "▸ reasoning (folded)" : "No reply text — reasoning only"}</div>`
+          : "")}
     </div>`;
   }
   if (entry.type === "tool") return collapsed ? "" : renderToolCard(entry);
